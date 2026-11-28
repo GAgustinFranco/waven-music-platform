@@ -3,6 +3,7 @@
 import { ChevronDown, ListMusic } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { CoverImage } from '@/components/catalog/cover-image';
@@ -149,6 +150,15 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
   // The player bar has two openers; Radix only refocuses one of them.
   const opener = useRef<HTMLElement | null>(null);
   const close = () => onOpenChange(false);
+  // Navigating from elsewhere (e.g. the command palette) reveals the new page.
+  const pathname = usePathname();
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    if (pathname !== shownPath.current) {
+      shownPath.current = pathname;
+      onOpenChange(false);
+    }
+  }, [pathname, onOpenChange]);
   const change = (next: boolean) => {
     if (next && document.activeElement instanceof HTMLElement) {
       opener.current = document.activeElement;

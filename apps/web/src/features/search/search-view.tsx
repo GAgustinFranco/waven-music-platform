@@ -2,8 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Search, SearchX } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { MediaCard, MediaGrid, MediaGridSkeleton } from '@/components/catalog/media-card';
 import { Section } from '@/components/catalog/section';
@@ -11,6 +12,8 @@ import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/stat
 import { TrackList, TrackListSkeleton, TrackRow } from '@/components/catalog/track-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
+import { Kbd } from '@/features/command-palette/command-palette';
+import { useModKey } from '@/features/command-palette/palette-state';
 import { useLikedSet } from '@/features/library/use-liked';
 import type { Track } from '@/lib/api/catalog';
 import {
@@ -23,6 +26,7 @@ import {
   type SearchType,
 } from '@/lib/api/search';
 import { pluralize, releaseYear } from '@/lib/format';
+import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import { usePlayerStore } from '@/stores/player.store';
 import { SEARCH_SOURCE } from './source';
 import { TopResultCard } from './top-result-card';
@@ -31,6 +35,8 @@ import { TopResultCard } from './top-result-card';
 const DEBOUNCE_MS = 250;
 /** Songs next to the top result on "All". */
 const ALL_TRACKS = 4;
+/** Delay between result sections as they come in. */
+const SECTION_STAGGER_S = 0.06;
 
 const TYPE_LABELS: Record<SearchType, string> = {
   all: 'All',
@@ -143,7 +149,9 @@ export function SearchView() {
           icon={Search}
           title="Search Waven"
           description="Find tracks, albums and artists. Accents and small typos are fine."
-        />
+        >
+          <PaletteHint />
+        </EmptyState>
       ) : query.isError && !data ? (
         <ErrorState onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       ) : !data ? (
@@ -227,57 +235,95 @@ function Results({
       </Section>
     ) : null;
 
+  // New results (not the same ones settling) slide in section by section.
+  const resultKey = [...tracks, ...albums, ...artists]
+    .slice(0, 6)
+    .map((item) => item.id)
+    .join();
+  const blocks: ReactNode[] = [
+    type === 'all' && topResult ? (
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Section id="search-top" title="Top result">
+          <TopResultCard top={topResult} results={results} queue={topQueue} />
+        </Section>
+        {songs}
+      </div>
+    ) : (
+      songs
+    ),
+    artists.length > 0 ? (
+      <Section id="search-artists" title="Artists">
+        <MediaGrid label="Artists">
+          {artists.map((artist) => (
+            <li key={artist.id}>
+              <MediaCard
+                href={`/artists/${artist.id}`}
+                title={artist.name}
+                subtitle="Artist"
+                image={artist.image}
+                shape="round"
+              />
+            </li>
+          ))}
+        </MediaGrid>
+      </Section>
+    ) : null,
+    albums.length > 0 ? (
+      <Section id="search-albums" title="Albums">
+        <MediaGrid label="Albums">
+          {albums.map((album) => (
+            <li key={album.id}>
+              <MediaCard
+                href={`/albums/${album.id}`}
+                title={album.title}
+                subtitle={[releaseYear(album.releaseDate), album.artist.name]
+                  .filter(Boolean)
+                  .join(' · ')}
+                image={album.cover}
+              />
+            </li>
+          ))}
+        </MediaGrid>
+      </Section>
+    ) : null,
+  ].filter(Boolean);
+
   return (
     <div className="flex flex-col gap-10">
       {announcement}
-      {type === 'all' && topResult ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Section id="search-top" title="Top result">
-            <TopResultCard top={topResult} results={results} queue={topQueue} />
-          </Section>
-          {songs}
-        </div>
-      ) : (
-        songs
-      )}
-
-      {artists.length > 0 ? (
-        <Section id="search-artists" title="Artists">
-          <MediaGrid label="Artists">
-            {artists.map((artist) => (
-              <li key={artist.id}>
-                <MediaCard
-                  href={`/artists/${artist.id}`}
-                  title={artist.name}
-                  subtitle="Artist"
-                  image={artist.image}
-                  shape="round"
-                />
-              </li>
-            ))}
-          </MediaGrid>
-        </Section>
-      ) : null}
-
-      {albums.length > 0 ? (
-        <Section id="search-albums" title="Albums">
-          <MediaGrid label="Albums">
-            {albums.map((album) => (
-              <li key={album.id}>
-                <MediaCard
-                  href={`/albums/${album.id}`}
-                  title={album.title}
-                  subtitle={[releaseYear(album.releaseDate), album.artist.name]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  image={album.cover}
-                />
-              </li>
-            ))}
-          </MediaGrid>
-        </Section>
-      ) : null}
+      {blocks.map((node, index) => (
+        <Reveal key={`${resultKey}-${index}`} index={index}>
+          {node}
+        </Reveal>
+      ))}
     </div>
+  );
+}
+
+function Reveal({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: DURATION.panel,
+        ease: EASE_STANDARD,
+        delay: index * SECTION_STAGGER_S,
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Points to the command palette, which searches from any page. */
+function PaletteHint() {
+  const mod = useModKey();
+  return (
+    <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      Tip: press <Kbd>{mod}</Kbd>
+      <Kbd>K</Kbd> on any page to search
+    </p>
   );
 }
 
