@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { NowPlayingTrigger, NowPlayingView } from '@/features/player/now-playing/now-playing-view';
+import { AudioVisualizer } from '@/features/player/visualizer/audio-visualizer';
 import { selectCurrentTrack, usePlayerStore } from '@/stores/player.store';
 import { TransportControls, VolumeControl } from './controls';
 import { NowPlaying } from './now-playing';
@@ -44,6 +45,7 @@ export function PlayerBar() {
             <SeekBar className="max-w-xl" />
           </div>
           <div className="flex items-center justify-end gap-1">
+            <AudioVisualizer bars={5} className="mr-2 h-5 w-7 shrink-0" />
             <Button
               asChild
               variant="ghost"
