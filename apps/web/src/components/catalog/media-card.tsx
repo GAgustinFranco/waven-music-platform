@@ -1,7 +1,14 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { type ReactNode, useId } from 'react';
 import { PrefetchLink } from './prefetch-link';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ImageSet } from '@/lib/api/catalog';
+import {
+  activateCoverCard,
+  coverTransitionNameForHref,
+  useIsActiveCoverCard,
+} from '@/lib/view-transition';
 import { CoverImage } from './cover-image';
 
 interface MediaCardProps {
@@ -27,14 +34,25 @@ export function MediaCard({
   shape = 'square',
   cover,
 }: MediaCardProps) {
+  const key = useId();
+  const morphName = coverTransitionNameForHref(href);
+  const morphing = useIsActiveCoverCard(key) && morphName !== null;
+
   return (
     <PrefetchLink
       href={href}
+      onClick={morphName ? () => activateCoverCard(key) : undefined}
       className="group hover:bg-surface-2 flex flex-col gap-3 rounded-md p-2 transition-colors duration-150 ease-standard sm:p-3"
     >
-      {cover ?? (
-        <CoverImage image={image} sizes={CARD_SIZES} shape={shape} className="w-full shadow-md" />
-      )}
+      {/* Named only once clicked, so the cover morphs into the page header (and back). */}
+      <div
+        className={morphing ? 'cover-morph' : undefined}
+        style={morphing ? { viewTransitionName: morphName } : undefined}
+      >
+        {cover ?? (
+          <CoverImage image={image} sizes={CARD_SIZES} shape={shape} className="w-full shadow-md" />
+        )}
+      </div>
       <span className={shape === 'round' ? 'text-center' : undefined}>
         <span className="block truncate text-sm font-medium">{title}</span>
         {subtitle ? (

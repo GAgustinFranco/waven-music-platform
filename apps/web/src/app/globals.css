@@ -27,6 +27,10 @@
   --scrim: rgb(11 11 16 / 80%);
 
   --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Page transitions: the old page leaves fast, the new one arrives gently. */
+  --motion-duration-exit: 100ms;
+  --motion-duration-enter: 200ms;
+  --motion-duration-morph: 380ms;
 
   /* Toasts sit above the mini player + bottom navigation (mobile) or the player bar. */
   --toast-offset: calc(64px + 64px + 16px);
@@ -644,6 +648,54 @@
 @keyframes border-beam {
   to {
     --beam-angle: 360deg;
+  }
+}
+
+/*
+ * Page transitions (View Transitions API, driven by React's <ViewTransition>): the content
+ * crossfades (`page-fade`, set on <main>) and a clicked card's cover morphs into the page
+ * header's cover (`.cover-morph`, paired by an inline view-transition-name).
+ */
+.cover-morph {
+  view-transition-class: cover-morph;
+}
+::view-transition-group(.cover-morph) {
+  z-index: 1;
+  animation-duration: var(--motion-duration-morph);
+  animation-timing-function: var(--motion-ease);
+}
+::view-transition-image-pair(.cover-morph) {
+  isolation: isolate;
+}
+::view-transition-old(.cover-morph),
+::view-transition-new(.cover-morph) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: var(--motion-duration-morph);
+}
+::view-transition-old(.page-fade) {
+  animation: var(--motion-duration-exit) var(--motion-ease) both page-fade-out;
+}
+::view-transition-new(.page-fade) {
+  animation: var(--motion-duration-enter) var(--motion-ease) var(--motion-duration-exit) both
+    page-fade-in;
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Pseudo-elements escape the `*` rule below: no morph, the new page simply appears. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
