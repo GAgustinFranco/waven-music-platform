@@ -9,6 +9,8 @@ import { PlayerBar } from '@/components/player/player-bar';
 import { Sidebar } from '@/components/layout/sidebar';
 import { UserMenu } from '@/components/layout/user-menu';
 import { AppearanceSync } from '@/features/appearance/appearance-sync';
+import { CommandPalette } from '@/features/command-palette/command-palette';
+import { PaletteTrigger } from '@/features/command-palette/palette-trigger';
 import { SessionGate } from '@/features/auth/session-gate';
 import { LibraryProvider } from '@/features/library/library-provider';
 import { NotificationBell } from '@/features/notifications/notification-bell';
@@ -42,6 +44,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
               Waven
             </Link>
             <div className="flex items-center gap-2">
+              <PaletteTrigger />
               <NotificationBell />
               <UserMenu />
             </div>
@@ -61,6 +64,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         <PlayerEngine />
         <PlayerAnnouncer />
         <AppearanceSync />
+        <CommandPalette />
       </div>
     </LibraryProvider>
   );

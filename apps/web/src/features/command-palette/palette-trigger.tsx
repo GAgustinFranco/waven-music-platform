@@ -1,0 +1,27 @@
+'use client';
+
+import { Search } from 'lucide-react';
+import { Kbd } from './command-palette';
+import { setPaletteOpen, useModKey } from './palette-state';
+
+/** Opens the command palette from the header; its shortcut is shown next to the label. */
+export function PaletteTrigger() {
+  const mod = useModKey();
+  return (
+    <button
+      type="button"
+      aria-label="Search"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K"
+      onClick={() => setPaletteOpen(true)}
+      className="bg-surface-2 text-muted-foreground hover:text-foreground hover:bg-elevated ease-standard flex h-9 items-center gap-2 rounded-full px-2.5 text-sm transition-colors duration-150 sm:px-3"
+    >
+      <Search aria-hidden="true" className="size-4" />
+      <span className="sr-only sm:not-sr-only">Search</span>
+      <span aria-hidden="true" className="hidden items-center gap-1 lg:flex">
+        <Kbd>{mod}</Kbd>
+        <Kbd>K</Kbd>
+      </span>
+    </button>
+  );
+}
