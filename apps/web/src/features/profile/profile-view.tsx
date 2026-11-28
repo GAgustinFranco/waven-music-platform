@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { type FormEvent, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -190,7 +191,10 @@ function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null 
               <ListMusic aria-hidden="true" className="text-muted-foreground size-4" />
               {playlists.label}
             </dt>
-            <dd className="text-muted-foreground font-mono tabular-nums">{playlists.value}</dd>
+            <dd className="text-muted-foreground font-mono tabular-nums">
+              {playlists.count === null ? null : <AnimatedNumber value={playlists.count} />}
+              {playlists.rest}
+            </dd>
           </div>
           {/* Always rendered (empty until the count arrives) so nothing shifts. */}
           <div

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { cn } from 'cn';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminReady } from './admin-gate';
@@ -112,7 +113,9 @@ function StatTile({
         <Icon aria-hidden="true" className="size-4" />
         {label}
       </dt>
-      <dd className="text-3xl font-bold tabular-nums">{value.toLocaleString('en')}</dd>
+      <dd className="text-3xl font-bold tabular-nums">
+        <AnimatedNumber value={value} />
+      </dd>
     </div>
   );
 }

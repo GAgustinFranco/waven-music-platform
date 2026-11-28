@@ -12,11 +12,16 @@ export function planFeatures(limits: PlanOffer['limits']): string[] {
 
 /** "ARS 2,999" (major units, no decimals when whole). */
 export function formatPrice(amount: number, currency: string): string {
-  const number = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const number = new Intl.NumberFormat('en-US', priceFormat(amount)).format(amount);
   return `${currency} ${number}`;
+}
+
+/** The number format behind `formatPrice`, for an animated amount. */
+export function priceFormat(amount: number): {
+  minimumFractionDigits: number;
+  maximumFractionDigits: number;
+} {
+  return { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 };
 }
 
 /** "December 21, 2026" in the user's time zone; null for a missing or invalid date. */

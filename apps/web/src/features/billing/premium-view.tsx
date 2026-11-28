@@ -5,12 +5,13 @@ import { Check, Gem, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
 import { useCheckout } from './mutations';
-import { formatPrice, planFeatures } from './subscription';
+import { planFeatures, priceFormat } from './subscription';
 
 /** Plans page (US-14): compares Free and Premium and starts the Mercado Pago checkout. */
 export function PremiumView() {
@@ -84,10 +85,7 @@ interface PlanCardProps {
 function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProps) {
   const id = useId();
   const premium = plan.id === 'premium';
-  const price =
-    plan.amount === 0
-      ? formatPrice(0, plan.currency)
-      : `${formatPrice(plan.amount, plan.currency)} / ${recurring ? 'month' : '30 days'}`;
+  const period = plan.amount === 0 ? null : ` / ${recurring ? 'month' : '30 days'}`;
 
   return (
     <section
@@ -103,7 +101,11 @@ function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProp
           <h2 id={`${id}-title`} className="text-xl font-semibold">
             {plan.name}
           </h2>
-          <p className="text-2xl font-bold tabular-nums">{price}</p>
+          <p className="text-2xl font-bold tabular-nums">
+            {`${plan.currency} `}
+            <AnimatedNumber value={plan.amount} format={priceFormat(plan.amount)} />
+            {period}
+          </p>
         </div>
         {current ? (
           <span className="bg-surface-2 text-foreground rounded-full px-3 py-1 text-xs font-semibold">
