@@ -44,6 +44,7 @@ import { NotFoundState } from '@/features/catalog/not-found-state';
 import { isNotFound, isUuid, type Track } from '@/lib/api/catalog';
 import { type PlaylistDetail, type PlaylistEntry, playlistQuery } from '@/lib/api/library';
 import { formatTotalDuration, pluralize } from '@/lib/format';
+import { coverTransitionName } from '@/lib/view-transition';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { GhostMosaic } from './ghost-mosaic';
 import { useMoveEntry, useRemoveEntry } from './mutations';
@@ -110,6 +111,7 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
       <DominantHeader
         kind="Playlist"
         title={playlist.name}
+        transitionName={coverTransitionName('playlist', playlist.id)}
         image={null}
         dominantColor={null}
         cover={

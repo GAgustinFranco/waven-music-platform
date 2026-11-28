@@ -1,5 +1,6 @@
 import { AudioLines } from 'lucide-react';
 import Link from 'next/link';
+import { ViewTransition } from 'react';
 import { AppScrollArea } from '@/components/layout/app-scroll-area';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { MiniPlayer } from '@/components/player/mini-player';
@@ -46,9 +47,12 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             </div>
           </header>
           {/* Pages render their own header and sections; -mt-16 lets gradients reach the top. */}
-          <main id="main" tabIndex={-1} className="-mt-16 flex flex-1 flex-col pb-8 outline-none">
-            <SessionGate>{children}</SessionGate>
-          </main>
+          {/* Route changes crossfade the content only; named covers morph on their own. */}
+          <ViewTransition update="page-fade" default="none">
+            <main id="main" tabIndex={-1} className="-mt-16 flex flex-1 flex-col pb-8 outline-none">
+              <SessionGate>{children}</SessionGate>
+            </main>
+          </ViewTransition>
         </AppScrollArea>
 
         <PlayerBar />

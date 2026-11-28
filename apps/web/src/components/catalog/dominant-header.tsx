@@ -29,6 +29,8 @@ interface DominantHeaderProps {
   play?: ReactNode;
   /** Meta line under the title (artist link, year, track count…). */
   children?: ReactNode;
+  /** Shared with the card that opened the page, so its cover morphs into this one. */
+  transitionName?: string;
 }
 
 const HEADER =
@@ -54,6 +56,7 @@ export function DominantHeader({
   cover,
   play,
   children,
+  transitionName,
 }: DominantHeaderProps) {
   const reduceMotion = useReducedMotion() ?? false;
   const headerRef = useRef<HTMLElement>(null);
@@ -151,15 +154,20 @@ export function DominantHeader({
           className="shrink-0 origin-bottom self-center sm:origin-bottom-left sm:self-auto"
           style={{ scale: reduceMotion ? 1 : coverScale }}
         >
-          {cover ?? (
-            <CoverImage
-              image={image}
-              shape={imageShape}
-              sizes={COVER_SIZES}
-              priority
-              className={COVER_CLASS}
-            />
-          )}
+          <div
+            className={transitionName ? 'cover-morph' : undefined}
+            style={transitionName ? { viewTransitionName: transitionName } : undefined}
+          >
+            {cover ?? (
+              <CoverImage
+                image={image}
+                shape={imageShape}
+                sizes={COVER_SIZES}
+                priority
+                className={COVER_CLASS}
+              />
+            )}
+          </div>
         </motion.div>
         <motion.div
           className="flex min-w-0 flex-col gap-2"

@@ -12,6 +12,7 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { useLikedSet } from '@/features/library/use-liked';
 import { albumQuery, isNotFound, isUuid } from '@/lib/api/catalog';
 import { formatTotalDuration, pluralize, releaseYear } from '@/lib/format';
+import { coverTransitionName } from '@/lib/view-transition';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { NotFoundState } from './not-found-state';
 
@@ -59,6 +60,7 @@ export function AlbumView() {
       <DominantHeader
         kind="Album"
         title={data.title}
+        transitionName={coverTransitionName('album', data.id)}
         image={data.cover}
         dominantColor={data.dominantColor}
         play={

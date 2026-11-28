@@ -13,6 +13,7 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { useLikedSet } from '@/features/library/use-liked';
 import { artistQuery, isNotFound, isUuid } from '@/lib/api/catalog';
 import { pluralize, releaseYear } from '@/lib/format';
+import { coverTransitionName } from '@/lib/view-transition';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { NotFoundState } from './not-found-state';
 
@@ -62,6 +63,7 @@ export function ArtistView() {
       <DominantHeader
         kind="Artist"
         title={data.name}
+        transitionName={coverTransitionName('artist', data.id)}
         image={data.image}
         imageShape="round"
         dominantColor={headerColor}
