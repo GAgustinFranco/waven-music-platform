@@ -84,3 +84,40 @@ export class AdminStatsDto {
   @ApiProperty({ type: [TopTrackDto], description: 'Up to 5, by all-time play count.' })
   topTracks: TopTrackDto[];
 }
+
+export const MAX_TREND_MONTHS = 24;
+
+export class AdminTrendsQueryDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: MAX_TREND_MONTHS, default: 12 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_TREND_MONTHS)
+  months = 12;
+}
+
+export class MonthlyTrendDto {
+  @ApiProperty({ example: '2026-11', description: 'UTC month, `YYYY-MM`.' })
+  month: string;
+
+  @ApiProperty({ description: 'Users who signed up in the month.' })
+  signUps: number;
+
+  @ApiProperty({
+    description: 'Subscriptions started in the month that got past `pending` (any later status).',
+  })
+  subscriptions: number;
+
+  @ApiProperty({ description: 'Plays recorded in the month.' })
+  plays: number;
+}
+
+export class AdminTrendsDto {
+  @ApiProperty({
+    type: [MonthlyTrendDto],
+    description:
+      'One entry per month, oldest first, ending with the current month, zeros included.',
+  })
+  months: MonthlyTrendDto[];
+}

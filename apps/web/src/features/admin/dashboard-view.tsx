@@ -17,9 +17,17 @@ import { cn } from 'cn';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminReady } from './admin-gate';
-import { type AdminStats, adminStatsQuery } from '@/lib/api/admin';
+import {
+  type AdminStats,
+  adminStatsQuery,
+  adminTrendsQuery,
+  type MonthlyTrend,
+} from '@/lib/api/admin';
 import { pluralize } from '@/lib/format';
 import { PageHeader, SelectField } from './table';
+import { BarChart, CHART_COLORS, ChartLegend, type ChartSeries } from './charts/bar-chart';
+import { ChartCard, ChartCardSkeleton } from './charts/chart-card';
+import { axisMonth, isEmptySeries, longMonth, shortDay, summarize } from './charts/chart-data';
 
 const RANGES = [
   { value: '7', label: 'Last 7 days' },
@@ -66,6 +74,7 @@ export function DashboardView() {
       ) : (
         <DashboardSkeleton />
       )}
+      <TrendsSection />
     </div>
   );
 }
@@ -108,102 +117,191 @@ function StatTile({
   );
 }
 
-const shortDay = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
+const PLAY_SERIES = [
+  { key: 'plays', label: 'Plays', color: CHART_COLORS.brand, hoverColor: CHART_COLORS.brandHover },
+] as const satisfies readonly ChartSeries<'plays'>[];
+
+const GROWTH_SERIES = [
+  {
+    key: 'signUps',
+    label: 'Sign-ups',
+    color: CHART_COLORS.neutral,
+    hoverColor: CHART_COLORS.neutralHover,
+  },
+  {
+    key: 'subscriptions',
+    label: 'New subscriptions',
+    color: CHART_COLORS.brand,
+    hoverColor: CHART_COLORS.brandHover,
+  },
+] as const satisfies readonly ChartSeries<'signUps' | 'subscriptions'>[];
+
+const playsText = (value: number) => pluralize(value, 'play');
+
+/** Plays per UTC day for the selected range. */
+function PlaysChart({ days, className }: { days: AdminStats['playsPerDay']; className?: string }) {
+  const { total, peakIndex } = summarize(days.map((day) => day.plays));
+  const peak = peakIndex === null ? undefined : days[peakIndex];
+  return (
+    <ChartCard
+      title="Plays per day"
+      summary={
+        <>
+          {playsText(total)} in {days.length} days (UTC)
+          {peak && `, peaking on ${shortDay(peak.date)} with ${playsText(peak.plays)}`}
+        </>
+      }
+      empty={total === 0}
+      emptyText="No plays in this period."
+      table={{
+        columns: [{ label: 'Day' }, { label: 'Plays', numeric: true }],
+        rows: days.map((day) => ({ key: day.date, cells: [shortDay(day.date), day.plays] })),
+      }}
+      className={className}
+    >
+      <BarChart
+        data={days}
+        xKey="date"
+        series={PLAY_SERIES}
+        title="Plays per day"
+        formatTick={shortDay}
+        formatLabel={shortDay}
+        formatValue={playsText}
+      />
+    </ChartCard>
+  );
+}
+
+const MONTH_RANGES = [
+  { value: '6', label: 'Last 6 months' },
+  { value: '12', label: 'Last 12 months' },
+  { value: '24', label: 'Last 24 months' },
+] as const;
+type MonthRange = (typeof MONTH_RANGES)[number]['value'];
+
+/** Monthly growth: sign-ups and subscriptions share a scale; plays get their own chart. */
+function TrendsSection() {
+  const ready = useAdminReady();
+  const [range, setRange] = useState<MonthRange>('12');
+  const trends = useQuery({
+    ...adminTrendsQuery(Number(range)),
+    enabled: ready,
+    placeholderData: keepPreviousData,
   });
 
-/** Single-series column chart: brand bars from a zero baseline, a hover tooltip and a data table. */
-function PlaysChart({ days, className }: { days: AdminStats['playsPerDay']; className?: string }) {
-  const id = useId();
-  const max = Math.max(1, ...days.map((day) => day.plays));
-  const total = days.reduce((sum, day) => sum + day.plays, 0);
-  const [showTable, setShowTable] = useState(false);
-  // Label about five days along the axis, whatever the range.
-  const labelEvery = Math.max(1, Math.ceil(days.length / 5));
-
   return (
-    <section aria-labelledby={`${id}-title`} className={cn(CARD, className)}>
-      <div className="flex items-start justify-between gap-3">
+    <section aria-label="Monthly trends" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={`${id}-title`} className="text-lg font-semibold">
-            Plays per day
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {pluralize(total, 'play')} in {days.length} days (UTC)
-          </p>
+          <h2 className="text-xl font-semibold">Trends</h2>
+          <p className="text-muted-foreground text-sm">Per calendar month (UTC)</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowTable((value) => !value)}
-          aria-expanded={showTable}
-          aria-controls={`${id}-table`}
-          className="text-muted-foreground hover:text-foreground rounded-md text-sm font-medium underline-offset-4 hover:underline"
-        >
-          {showTable ? 'Show chart' : 'Show table'}
-        </button>
+        <SelectField
+          label="Time range for trends"
+          value={range}
+          onChange={setRange}
+          options={MONTH_RANGES}
+          className="w-44"
+        />
       </div>
-
-      {showTable ? (
-        <table id={`${id}-table`} className="w-full text-left text-sm">
-          <caption className="sr-only">Plays per day</caption>
-          <thead className="text-muted-foreground text-xs uppercase">
-            <tr>
-              <th scope="col" className="py-1 font-medium">
-                Day
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                Plays
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.date} className="border-border border-t">
-                <td className="py-1.5">{shortDay(day.date)}</td>
-                <td className="py-1.5 text-right tabular-nums">{day.plays}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {trends.isError && !trends.data ? (
+        <ErrorState
+          title="We couldn't load the trends"
+          onRetry={() => void trends.refetch()}
+          retrying={trends.isFetching}
+        />
+      ) : trends.data ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <GrowthChart months={trends.data.months} stale={trends.isPlaceholderData} />
+          <MonthlyPlaysChart months={trends.data.months} stale={trends.isPlaceholderData} />
+        </div>
       ) : (
-        <div id={`${id}-table`}>
-          <div className="flex h-48 gap-0.5" role="list" aria-label="Plays per day">
-            {days.map((day) => (
-              <div
-                key={day.date}
-                role="listitem"
-                tabIndex={0}
-                aria-label={`${shortDay(day.date)}: ${pluralize(day.plays, 'play')}`}
-                className="group relative flex h-full flex-1 flex-col justify-end rounded-sm outline-offset-2"
-              >
-                {/* Tooltip: hover or keyboard focus. */}
-                <span className="bg-elevated text-foreground pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-md px-2 py-1 text-xs whitespace-nowrap shadow-md group-hover:block group-focus-visible:block">
-                  {shortDay(day.date)} · {pluralize(day.plays, 'play')}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="bg-brand group-hover:bg-brand-hover block w-full rounded-t-sm transition-colors"
-                  style={{ height: day.plays === 0 ? '2px' : `${(day.plays / max) * 100}%` }}
-                />
-              </div>
-            ))}
-          </div>
-          <div
-            aria-hidden="true"
-            className="border-border text-muted-foreground flex gap-0.5 border-t pt-1 text-xs"
-          >
-            {days.map((day, index) => (
-              <span key={day.date} className="flex-1 overflow-visible whitespace-nowrap">
-                {index % labelEvery === 0 ? shortDay(day.date) : ''}
-              </span>
-            ))}
-          </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <LoadingStatus label="Loading trends" />
+          <ChartCardSkeleton legend />
+          <ChartCardSkeleton />
         </div>
       )}
     </section>
+  );
+}
+
+function GrowthChart({ months, stale }: { months: MonthlyTrend[]; stale: boolean }) {
+  const signUps = summarize(months.map((month) => month.signUps)).total;
+  const subscriptions = summarize(months.map((month) => month.subscriptions)).total;
+  return (
+    <ChartCard
+      title="Sign-ups and subscriptions"
+      summary={`${pluralize(signUps, 'sign-up')} and ${pluralize(subscriptions, 'new subscription')} in ${months.length} months`}
+      legend={<ChartLegend series={GROWTH_SERIES} />}
+      empty={isEmptySeries(
+        months.map((month) => month.signUps),
+        months.map((month) => month.subscriptions),
+      )}
+      emptyText="No sign-ups or subscriptions in this period."
+      table={{
+        columns: [
+          { label: 'Month' },
+          { label: 'Sign-ups', numeric: true },
+          { label: 'Subscriptions', numeric: true },
+        ],
+        rows: months.map((month) => ({
+          key: month.month,
+          cells: [longMonth(month.month), month.signUps, month.subscriptions],
+        })),
+      }}
+      stale={stale}
+    >
+      <BarChart
+        data={months}
+        xKey="month"
+        series={GROWTH_SERIES}
+        title="Sign-ups and new subscriptions per month"
+        formatTick={axisMonth}
+        formatLabel={longMonth}
+        formatValue={(value, series) =>
+          series.key === 'signUps'
+            ? pluralize(value, 'sign-up')
+            : pluralize(value, 'new subscription')
+        }
+      />
+    </ChartCard>
+  );
+}
+
+function MonthlyPlaysChart({ months, stale }: { months: MonthlyTrend[]; stale: boolean }) {
+  const { total, peakIndex } = summarize(months.map((month) => month.plays));
+  const peak = peakIndex === null ? undefined : months[peakIndex];
+  return (
+    <ChartCard
+      title="Plays per month"
+      summary={
+        <>
+          {playsText(total)} in {months.length} months
+          {peak && `, the most in ${longMonth(peak.month)}`}
+        </>
+      }
+      empty={total === 0}
+      emptyText="No plays in this period."
+      table={{
+        columns: [{ label: 'Month' }, { label: 'Plays', numeric: true }],
+        rows: months.map((month) => ({
+          key: month.month,
+          cells: [longMonth(month.month), month.plays],
+        })),
+      }}
+      stale={stale}
+    >
+      <BarChart
+        data={months}
+        xKey="month"
+        series={PLAY_SERIES}
+        title="Plays per month"
+        formatTick={axisMonth}
+        formatLabel={longMonth}
+        formatValue={playsText}
+      />
+    </ChartCard>
   );
 }
 
@@ -294,7 +392,7 @@ function DashboardSkeleton() {
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
-        <Skeleton className="h-72 rounded-lg lg:col-span-3" />
+        <ChartCardSkeleton className="lg:col-span-3" />
         <Skeleton className="h-72 rounded-lg lg:col-span-2" />
       </div>
       <Skeleton className="h-36 rounded-lg" />

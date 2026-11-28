@@ -2884,6 +2884,50 @@
           "admin"
         ]
       }
+    },
+    "/admin/stats/trends": {
+      "get": {
+        "operationId": "AdminStatsController_trends",
+        "parameters": [
+          {
+            "name": "months",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 24,
+              "default": 12,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monthly sign-ups, subscriptions and plays.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTrendsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "The user is not an admin."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -5115,6 +5159,49 @@
           "tracks",
           "playsPerDay",
           "topTracks"
+        ]
+      },
+      "MonthlyTrendDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "UTC month, `YYYY-MM`."
+          },
+          "signUps": {
+            "type": "number",
+            "description": "Users who signed up in the month."
+          },
+          "subscriptions": {
+            "type": "number",
+            "description": "Subscriptions started in the month that got past `pending` (any later status)."
+          },
+          "plays": {
+            "type": "number",
+            "description": "Plays recorded in the month."
+          }
+        },
+        "required": [
+          "month",
+          "signUps",
+          "subscriptions",
+          "plays"
+        ]
+      },
+      "AdminTrendsDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "description": "One entry per month, oldest first, ending with the current month, zeros included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthlyTrendDto"
+            }
+          }
+        },
+        "required": [
+          "months"
         ]
       }
     }

@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { type TrackStatus } from '../catalog/entities/track.entity.js';
-import { type AdminStatsDto, type TrackStatsDto } from './admin-stats.dto.js';
+import { type AdminStatsDto, type AdminTrendsDto, type TrackStatsDto } from './admin-stats.dto.js';
+import { fillMonths, type MonthCount, monthWindow } from './month-series.js';
 
 const TOP_TRACKS = 5;
 
@@ -35,6 +36,45 @@ export class AdminStatsService {
       this.topTracks(),
     ]);
     return { users, tracks, playsPerDay, topTracks };
+  }
+
+  /** The last `months` UTC months ending with the current one, zeros included. */
+  async trends(months: number, now = new Date()): Promise<AdminTrendsDto> {
+    const window = monthWindow(months, now);
+    const [signUps, subscriptions, plays] = await Promise.all([
+      this.countByMonth('users', 'created_at', window.start),
+      // A pending subscription was never paid, so it does not count as a start.
+      this.countByMonth('subscriptions', 'created_at', window.start, `status <> 'pending'`),
+      this.countByMonth('play_history', 'played_at', window.start),
+    ]);
+    const signUpCounts = fillMonths(window.keys, signUps);
+    const subscriptionCounts = fillMonths(window.keys, subscriptions);
+    const playCounts = fillMonths(window.keys, plays);
+    return {
+      months: window.keys.map((month, index) => ({
+        month,
+        signUps: signUpCounts[index] ?? 0,
+        subscriptions: subscriptionCounts[index] ?? 0,
+        plays: playCounts[index] ?? 0,
+      })),
+    };
+  }
+
+  /** Rows per UTC month since `start`. Table and column names are constants, never input. */
+  private countByMonth(
+    table: 'users' | 'subscriptions' | 'play_history',
+    column: 'created_at' | 'played_at',
+    start: Date,
+    filter: 'TRUE' | "status <> 'pending'" = 'TRUE',
+  ): Promise<MonthCount[]> {
+    return this.db.query<MonthCount[]>(
+      `SELECT to_char(date_trunc('month', ${column} AT TIME ZONE 'UTC'), 'YYYY-MM') AS month,
+              count(*)::int AS count
+       FROM ${table}
+       WHERE ${column} >= $1 AND ${filter}
+       GROUP BY 1`,
+      [start],
+    );
   }
 
   private async userCounts(): Promise<AdminStatsDto['users']> {

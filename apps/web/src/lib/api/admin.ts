@@ -10,6 +10,8 @@ export type Role = AdminUser['role'];
 export type AdminSubscription = Schemas['AdminSubscriptionDto'];
 export type SubscriptionStatus = AdminSubscription['status'];
 export type AdminStats = Schemas['AdminStatsDto'];
+export type AdminTrends = Schemas['AdminTrendsDto'];
+export type MonthlyTrend = Schemas['MonthlyTrendDto'];
 export type AdminArtist = Schemas['AdminArtistDto'];
 export type AdminAlbum = Schemas['AdminAlbumDto'];
 export type AdminTrack = Schemas['AdminTrackDto'];
@@ -36,6 +38,7 @@ export const adminKeys = {
   all: ['admin'] as const,
   allStats: () => [...adminKeys.all, 'stats'] as const,
   stats: (days: number) => [...adminKeys.allStats(), days] as const,
+  trends: (months: number) => [...adminKeys.allStats(), 'trends', months] as const,
   users: () => [...adminKeys.all, 'users'] as const,
   userList: (params: UserListParams) => [...adminKeys.users(), 'list', params] as const,
   subscriptions: (params: SubscriptionListParams) =>
@@ -69,6 +72,13 @@ export const adminStatsQuery = (days: number) =>
   queryOptions({
     queryKey: adminKeys.stats(days),
     queryFn: async () => unwrap(await api.GET('/admin/stats', { params: { query: { days } } })),
+  });
+
+export const adminTrendsQuery = (months: number) =>
+  queryOptions({
+    queryKey: adminKeys.trends(months),
+    queryFn: async () =>
+      unwrap(await api.GET('/admin/stats/trends', { params: { query: { months } } })),
   });
 
 export const adminUsersQuery = (params: UserListParams) => {
