@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Subscription } from '@/lib/api/billing';
-import { checkoutOutcome, describeSubscription, formatPrice, planFeatures } from './subscription';
+import {
+  checkoutOutcome,
+  describeSubscription,
+  formatPrice,
+  planFeatures,
+  priceFormat,
+} from './subscription';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 
@@ -20,6 +26,15 @@ describe('formatPrice', () => {
   it('drops decimals for whole amounts', () => {
     expect(formatPrice(2999, 'ARS')).toBe('ARS 2,999');
     expect(formatPrice(2999.5, 'ARS')).toBe('ARS 2,999.50');
+  });
+});
+
+describe('priceFormat', () => {
+  it('matches formatPrice, so the animated amount reads the same', () => {
+    for (const amount of [0, 2999, 2999.5]) {
+      const number = new Intl.NumberFormat('en-US', priceFormat(amount)).format(amount);
+      expect(`ARS ${number}`).toBe(formatPrice(amount, 'ARS'));
+    }
   });
 });
 

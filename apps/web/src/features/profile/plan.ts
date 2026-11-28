@@ -6,6 +6,10 @@ export interface PlanUsage {
   label: string;
   /** "3 of 5", "7 (unlimited)"… */
   value: string;
+  /** The used count `value` starts with (null while unknown), so it can be animated. */
+  count: number | null;
+  /** `value` after the count: " of 5", " (unlimited)"… (all of it when `count` is null). */
+  rest: string;
   /** 0–1 when the plan caps it, for a meter; null when unlimited. */
   ratio: number | null;
 }
@@ -16,18 +20,21 @@ export const planName = (plan: Me['plan']) => (plan === 'premium' ? 'Premium' : 
 export function describePlan(limits: Me['limits'], playlistCount: number | null) {
   const max = limits.maxPlaylists;
   const used = playlistCount ?? 0;
-  const playlists: PlanUsage =
+  const rest =
     max === null
-      ? {
-          label: 'Playlists',
-          value: playlistCount === null ? 'Unlimited' : `${used} (unlimited)`,
-          ratio: null,
-        }
-      : {
-          label: 'Playlists',
-          value: playlistCount === null ? `Up to ${max}` : `${used} of ${max}`,
-          ratio: playlistCount === null ? null : Math.min(used / max, 1),
-        };
+      ? playlistCount === null
+        ? 'Unlimited'
+        : ' (unlimited)'
+      : playlistCount === null
+        ? `Up to ${max}`
+        : ` of ${max}`;
+  const playlists: PlanUsage = {
+    label: 'Playlists',
+    value: playlistCount === null ? rest : `${used}${rest}`,
+    count: playlistCount,
+    rest,
+    ratio: max === null || playlistCount === null ? null : Math.min(used / max, 1),
+  };
   return {
     playlists,
     themes: limits.themes ? 'All themes' : 'Classic only',
