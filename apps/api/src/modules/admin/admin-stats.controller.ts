@@ -8,7 +8,12 @@ import {
 } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/auth.decorators.js';
 import { Role } from '../users/user.entity.js';
-import { AdminStatsDto, AdminStatsQueryDto } from './admin-stats.dto.js';
+import {
+  AdminStatsDto,
+  AdminStatsQueryDto,
+  AdminTrendsDto,
+  AdminTrendsQueryDto,
+} from './admin-stats.dto.js';
 import { AdminStatsService } from './admin-stats.service.js';
 
 @ApiTags('admin')
@@ -24,5 +29,14 @@ export class AdminStatsController {
   @ApiOkResponse({ type: AdminStatsDto })
   get(@Query() query: AdminStatsQueryDto): Promise<AdminStatsDto> {
     return this.stats.get(query.days);
+  }
+
+  @Get('trends')
+  @ApiOkResponse({
+    type: AdminTrendsDto,
+    description: 'Monthly sign-ups, subscriptions and plays.',
+  })
+  trends(@Query() query: AdminTrendsQueryDto): Promise<AdminTrendsDto> {
+    return this.stats.trends(query.months);
   }
 }

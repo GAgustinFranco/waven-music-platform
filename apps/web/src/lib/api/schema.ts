@@ -807,6 +807,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminStatsController_trends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1439,6 +1455,23 @@ export interface components {
             playsPerDay: components["schemas"]["DailyPlaysDto"][];
             /** @description Up to 5, by all-time play count. */
             topTracks: components["schemas"]["TopTrackDto"][];
+        };
+        MonthlyTrendDto: {
+            /**
+             * @description UTC month, `YYYY-MM`.
+             * @example 2026-11
+             */
+            month: string;
+            /** @description Users who signed up in the month. */
+            signUps: number;
+            /** @description Subscriptions started in the month that got past `pending` (any later status). */
+            subscriptions: number;
+            /** @description Plays recorded in the month. */
+            plays: number;
+        };
+        AdminTrendsDto: {
+            /** @description One entry per month, oldest first, ending with the current month, zeros included. */
+            months: components["schemas"]["MonthlyTrendDto"][];
         };
     };
     responses: never;
@@ -3962,6 +3995,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminStatsDto"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user is not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminStatsController_trends: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly sign-ups, subscriptions and plays. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTrendsDto"];
                 };
             };
             /** @description Missing or invalid access token. */

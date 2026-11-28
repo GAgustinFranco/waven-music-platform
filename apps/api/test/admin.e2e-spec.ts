@@ -255,6 +255,47 @@ describe('Admin panel API (e2e)', () => {
       ]);
     });
 
+    it('returns monthly trends with zero-filled months', async () => {
+      const db = ctx.app.get(DataSource);
+      const boss = (await db.query(`SELECT id FROM users WHERE email = 'boss@waven.test'`)) as {
+        id: string;
+      }[];
+      // A pending checkout from today and an old cancelled one outside the window.
+      await db.query(
+        `INSERT INTO subscriptions (user_id, provider, mode, status, amount, currency, created_at)
+         VALUES ($1, 'mercadopago', 'onetime', 'pending', 2999, 'ARS', now()),
+                ($1, 'mercadopago', 'onetime', 'cancelled', 2999, 'ARS', now() - interval '800 days')`,
+        [boss[0]?.id],
+      );
+
+      const response = await request(ctx.server)
+        .get('/admin/stats/trends?months=14')
+        .set(admin)
+        .expect(200);
+      const months = (response.body as { months: Record<string, number | string>[] }).months;
+      expect(months).toHaveLength(14);
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      expect(months.at(-1)).toMatchObject({ month: thisMonth, signUps: 3, subscriptions: 3 });
+
+      const total = (key: string) => months.reduce((sum, row) => sum + Number(row[key]), 0);
+      expect(total('signUps')).toBe(3);
+      // Three seeded earlier this month; the pending one is excluded, the old one is too far.
+      expect(total('subscriptions')).toBe(3);
+      expect(total('plays')).toBe(4);
+      expect(months.filter((row) => row.signUps === 0)).toHaveLength(13);
+    });
+
+    it('validates the month window', async () => {
+      await request(ctx.server).get('/admin/stats/trends').set(admin).expect(200);
+      await request(ctx.server).get('/admin/stats/trends?months=0').set(admin).expect(400);
+      await request(ctx.server).get('/admin/stats/trends?months=25').set(admin).expect(400);
+      await request(ctx.server).get('/admin/stats/trends').expect(401);
+      await request(ctx.server)
+        .get('/admin/stats/trends')
+        .auth(fanToken, { type: 'bearer' })
+        .expect(403);
+    });
+
     it('validates the day window', async () => {
       await request(ctx.server).get('/admin/stats?days=0').set(admin).expect(400);
       await request(ctx.server).get('/admin/stats?days=91').set(admin).expect(400);
