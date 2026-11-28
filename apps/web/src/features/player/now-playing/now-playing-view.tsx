@@ -16,6 +16,7 @@ import { coverColor } from '@/lib/cover-color';
 import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import { type DynamicPalette, dynamicPalette } from '@/lib/palette';
 import { selectCurrentTrack, selectUpcoming, usePlayerStore } from '@/stores/player.store';
+import { AudioVisualizer } from '../visualizer/audio-visualizer';
 import { MESH_BLOBS, type MeshClock, blobOffset, paletteTokens, stepMesh } from './mesh';
 
 /** How many upcoming tracks the view lists; the queue page has the rest. */
@@ -248,6 +249,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                           {track.artist.name}
                         </Link>
                       </div>
+                      <AudioVisualizer bars={32} className="h-12 w-full md:h-16" />
                       <SeekBar />
                       <TransportControls size="lg" />
                       <div className="flex justify-center">

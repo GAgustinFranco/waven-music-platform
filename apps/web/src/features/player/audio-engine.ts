@@ -56,6 +56,11 @@ class AudioEngine {
   private cleanups: (() => void)[] = [];
   private playListeners = new Set<() => void>();
 
+  /** Both elements, for the audio visualizer (empty until `start`). */
+  get mediaElements(): readonly HTMLAudioElement[] {
+    return this.elements;
+  }
+
   private get audio(): HTMLAudioElement | undefined {
     return this.elements[this.active];
   }
@@ -80,6 +85,8 @@ class AudioEngine {
     this.elements = [new Audio(), new Audio()];
     for (const element of this.elements) {
       element.preload = 'auto';
+      // CORS mode, so Web Audio can read the samples of a redirected (S3/R2) stream.
+      element.crossOrigin = 'anonymous';
       this.listen(element);
     }
 
