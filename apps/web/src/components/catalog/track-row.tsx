@@ -1,6 +1,6 @@
 'use client';
 
-import { AudioLines, ExternalLink, Info, Pause, Play } from 'lucide-react';
+import { ExternalLink, Info, Pause, Play } from 'lucide-react';
 import { PrefetchLink } from './prefetch-link';
 import { type CSSProperties, type ReactNode, type Ref, useState } from 'react';
 import { cn } from 'cn';
@@ -12,6 +12,7 @@ import type { Track } from '@/lib/api/catalog';
 import { describeDuration, formatDuration } from '@/lib/format';
 import { selectCurrentTrack, usePlayerStore } from '@/stores/player.store';
 import { CoverImage } from './cover-image';
+import { PlayingBars } from './playing-bars';
 
 interface TrackRowProps {
   track: Track;
@@ -35,6 +36,7 @@ interface TrackRowProps {
   handle?: ReactNode;
   ref?: Ref<HTMLLIElement>;
   style?: CSSProperties;
+  className?: string;
   dragging?: boolean;
 }
 
@@ -54,6 +56,7 @@ export function TrackRow({
   handle,
   ref,
   style,
+  className,
   dragging = false,
 }: TrackRowProps) {
   const isCurrent = usePlayerStore((state) => selectCurrentTrack(state)?.id === track.id);
@@ -73,6 +76,7 @@ export function TrackRow({
       className={cn(
         `group/row ${GRID} ${showAlbum ? GRID_WITH_ALBUM : ''} hover:bg-surface-2 ease-standard relative rounded-sm px-2 py-2 transition-colors duration-150 sm:px-4`,
         dragging && 'bg-elevated z-10 shadow-lg',
+        className,
       )}
     >
       <div className="relative flex h-8 items-center justify-end">
@@ -84,7 +88,7 @@ export function TrackRow({
               'group-hover/row:invisible group-has-[[data-play]:focus-visible]/row:invisible [@media(hover:none)]:invisible',
           )}
         >
-          {isPlaying ? <AudioLines role="img" aria-label="Playing" className="size-4" /> : position}
+          {isPlaying ? <PlayingBars /> : position}
         </span>
         {playable ? (
           <TrackPlayButton
@@ -231,18 +235,25 @@ export function TrackList({ children, label }: { children: ReactNode; label: str
   );
 }
 
-export function TrackListSkeleton({ count = 5 }: { count?: number }) {
+export function TrackListSkeleton({
+  count = 5,
+  shimmer = false,
+}: {
+  count?: number;
+  /** Sweeping light instead of the pulse (see `Skeleton`). */
+  shimmer?: boolean;
+}) {
   return (
     <div aria-hidden="true" className="flex flex-col">
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className={`${GRID} px-2 py-2 sm:px-4`}>
-          <Skeleton className="h-4 w-4 justify-self-end" />
+          <Skeleton shimmer={shimmer} className="h-4 w-4 justify-self-end" />
           <div className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-2/5" />
-            <Skeleton className="h-3 w-1/4" />
+            <Skeleton shimmer={shimmer} className="h-4 w-2/5" />
+            <Skeleton shimmer={shimmer} className="h-3 w-1/4" />
           </div>
           <span />
-          <Skeleton className="h-4 w-10" />
+          <Skeleton shimmer={shimmer} className="h-4 w-10" />
         </div>
       ))}
     </div>
