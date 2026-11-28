@@ -10,6 +10,8 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import {
+  type AnimateLayoutChanges,
+  defaultAnimateLayoutChanges,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
@@ -17,6 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ListMusic, Play } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from 'cn';
@@ -26,6 +29,7 @@ import { EmptyState } from '@/components/catalog/states';
 import { Button } from '@/components/ui/button';
 import type { Track } from '@/lib/api/catalog';
 import { describeDuration, formatDuration } from '@/lib/format';
+import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import {
   type QueueSlice,
   selectCurrentTrack,
@@ -153,7 +157,17 @@ export function QueueView() {
   );
 }
 
+/** Rows glide into place after a drop too, not only while another row is dragged. */
+const animateLayoutChanges: AnimateLayoutChanges = (args) =>
+  defaultAnimateLayoutChanges({ ...args, wasDragging: true });
+
+const REORDER_TRANSITION = {
+  duration: DURATION.panel * 1000,
+  easing: `cubic-bezier(${EASE_STANDARD.join(', ')})`,
+};
+
 function SortableQueueRow({ entry, onPlay }: { entry: QueueEntry; onPlay: () => void }) {
+  const reduceMotion = useReducedMotion();
   const {
     attributes,
     listeners,
@@ -162,7 +176,12 @@ function SortableQueueRow({ entry, onPlay }: { entry: QueueEntry; onPlay: () => 
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: entry.id });
+  } = useSortable({
+    id: entry.id,
+    // Under reduced motion rows jump straight to their new place.
+    transition: reduceMotion ? null : REORDER_TRANSITION,
+    animateLayoutChanges: reduceMotion ? () => false : animateLayoutChanges,
+  });
 
   return (
     <QueueRow
@@ -211,8 +230,8 @@ function QueueRow({
       ref={ref}
       style={style}
       className={cn(
-        'hover:bg-surface-2 relative grid grid-cols-[--spacing(8)_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-sm px-2 py-2 sm:px-4',
-        dragging && 'bg-elevated z-10 shadow-lg',
+        'hover:bg-surface-2 ease-standard relative grid grid-cols-[--spacing(8)_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-sm px-2 py-2 transition-[background-color,box-shadow] duration-150 sm:px-4',
+        dragging && 'bg-elevated ring-input z-10 shadow-lg ring-1',
       )}
     >
       <div className="flex justify-center">{handle}</div>

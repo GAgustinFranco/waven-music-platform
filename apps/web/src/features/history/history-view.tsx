@@ -13,6 +13,7 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { useLikedSet } from '@/features/library/use-liked';
 import type { Track } from '@/lib/api/catalog';
 import { historyQuery } from '@/lib/api/history';
+import { staggerDelay } from '@/lib/motion';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { groupByDay } from './group-by-day';
 
@@ -56,7 +57,7 @@ export function HistoryView() {
       <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
         <LoadingStatus label="Loading your listening history" />
         {header}
-        <TrackListSkeleton count={8} />
+        <TrackListSkeleton count={8} shimmer />
       </div>
     );
   }
@@ -74,28 +75,37 @@ export function HistoryView() {
       {header}
       {groups.length > 0 ? (
         <>
-          {groups.map((group) => (
-            <Section key={group.key} id={`history-${group.key}`} title={group.label}>
-              <TrackList label={group.label}>
-                {group.entries.map((entry, index) => (
-                  <TrackRow
-                    key={entry.id}
-                    track={entry.track}
-                    position={group.start + index + 1}
-                    showCover
-                    showAlbum
-                    unavailable={!entry.available}
-                    liked={liked?.has(entry.track.id)}
-                    onPlay={() => {
-                      const start = queueIndex.get(entry.id);
-                      if (start !== undefined) {
-                        playQueue(tracks, start, SOURCE);
-                      }
-                    }}
-                  />
-                ))}
-              </TrackList>
-            </Section>
+          {/* Each day rises a beat after the one above, then its rows one after another. */}
+          {groups.map((group, groupIndex) => (
+            <div
+              key={group.key}
+              className="motion-safe:animate-rise"
+              style={{ animationDelay: `${staggerDelay(groupIndex * 2)}ms` }}
+            >
+              <Section id={`history-${group.key}`} title={group.label}>
+                <TrackList label={group.label}>
+                  {group.entries.map((entry, index) => (
+                    <TrackRow
+                      key={entry.id}
+                      track={entry.track}
+                      position={group.start + index + 1}
+                      className="motion-safe:animate-rise"
+                      style={{ animationDelay: `${staggerDelay(groupIndex * 2 + index + 1)}ms` }}
+                      showCover
+                      showAlbum
+                      unavailable={!entry.available}
+                      liked={liked?.has(entry.track.id)}
+                      onPlay={() => {
+                        const start = queueIndex.get(entry.id);
+                        if (start !== undefined) {
+                          playQueue(tracks, start, SOURCE);
+                        }
+                      }}
+                    />
+                  ))}
+                </TrackList>
+              </Section>
+            </div>
           ))}
           {query.hasNextPage ? (
             <Button

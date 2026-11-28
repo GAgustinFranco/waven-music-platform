@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Gem, ListMusic, Palette } from 'lucide-react';
 import Link from 'next/link';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { AnimatedNumber } from '@/components/ui/animated-number';
@@ -17,6 +17,7 @@ import type { Me } from '@/lib/api/client';
 import { myPlaylistsQuery } from '@/lib/api/library';
 import { meQuery } from '@/lib/api/queries';
 import { formatMonthYear, initialsOf } from '@/lib/format';
+import { staggerDelay } from '@/lib/motion';
 import { DISPLAY_NAME_MAX, describePlan, planName, validateDisplayName } from './plan';
 import { useUpdateMe } from './use-update-me';
 
@@ -52,7 +53,7 @@ export function ProfileView() {
 
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
-      <header className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+      <header className="motion-safe:animate-rise flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <Avatar className="size-24 text-3xl">
           {user.avatarUrl ? (
             <AvatarImage src={user.avatarUrl} alt="" referrerPolicy="no-referrer" />
@@ -71,11 +72,31 @@ export function ProfileView() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Remounted after each save, so the field restarts from the saved name. */}
-        <DisplayNameForm key={user.displayName} me={user} />
-        <PlanCard me={user} playlistCount={playlists.data ? playlists.data.total : null} />
-        <SubscriptionCard enabled={ready} />
-        <AppearanceCard me={user} />
+        <Rise index={1}>
+          <DisplayNameForm key={user.displayName} me={user} />
+        </Rise>
+        <Rise index={2}>
+          <PlanCard me={user} playlistCount={playlists.data ? playlists.data.total : null} />
+        </Rise>
+        <Rise index={3}>
+          <SubscriptionCard enabled={ready} />
+        </Rise>
+        <Rise index={4}>
+          <AppearanceCard me={user} />
+        </Rise>
       </div>
+    </div>
+  );
+}
+
+/** One card of the staggered entrance; a grid so the card still fills its row. */
+function Rise({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <div
+      className="motion-safe:animate-rise grid"
+      style={{ animationDelay: `${staggerDelay(index)}ms` }}
+    >
+      {children}
     </div>
   );
 }
@@ -252,16 +273,16 @@ function ProfileSkeleton() {
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20" aria-busy="true">
       <LoadingStatus label="Loading your profile" />
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <Skeleton className="size-24 rounded-full" />
+        <Skeleton shimmer className="size-24 rounded-full" />
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-9 w-56" />
-          <Skeleton className="h-5 w-72 max-w-full" />
+          <Skeleton shimmer className="h-5 w-16" />
+          <Skeleton shimmer className="h-9 w-56" />
+          <Skeleton shimmer className="h-5 w-72 max-w-full" />
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-60 rounded-lg" />
-        <Skeleton className="h-60 rounded-lg" />
+        <Skeleton shimmer className="h-60 rounded-lg" />
+        <Skeleton shimmer className="h-60 rounded-lg" />
       </div>
     </div>
   );

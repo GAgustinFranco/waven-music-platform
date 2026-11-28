@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Heart, ListMusic, MoreHorizontal, Plus } from 'lucide-react';
-import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { type ReactNode, useState } from 'react';
 import { cn } from 'cn';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -19,13 +19,22 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import type { Track } from '@/lib/api/catalog';
-import { DURATION } from '@/lib/motion';
+import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import { myPlaylistsQuery } from '@/lib/api/library';
 import { useLibrary } from './library-provider';
 import { useAddToPlaylist, useToggleFavorite } from './mutations';
 
+/** Sparks thrown out of the heart when a song is liked: six directions, 60° apart. */
+const SPARKS = Array.from({ length: 6 }, (_, index) => {
+  const angle = (index * Math.PI) / 3 - Math.PI / 2;
+  return { x: Math.round(Math.cos(angle) * 14), y: Math.round(Math.sin(angle) * 14) };
+});
+
 export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
   const toggle = useToggleFavorite();
+  const reduceMotion = useReducedMotion();
+  // Bumped by each click that likes the song; remounting the burst replays it.
+  const [burst, setBurst] = useState(0);
   return (
     <Button
       type="button"
@@ -35,15 +44,19 @@ export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
       aria-label={
         liked ? `Remove ${track.title} from Liked Songs` : `Save ${track.title} to Liked Songs`
       }
-      onClick={() =>
+      onClick={() => {
+        if (!liked) {
+          setBurst((count) => count + 1);
+        }
         toggle.mutate(
           { trackId: track.id, liked: !liked },
           {
             onError: () => toast.error("Couldn't update Liked Songs. Try again."),
           },
-        )
-      }
+        );
+      }}
       className={cn(
+        'relative',
         liked ? 'text-brand hover:text-brand-hover' : 'text-muted-foreground hover:text-foreground',
       )}
     >
@@ -56,7 +69,35 @@ export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
       >
         <Heart aria-hidden="true" className={cn(liked && 'fill-current')} />
       </motion.span>
+      {burst > 0 && liked && !reduceMotion ? <HeartBurst key={burst} /> : null}
     </Button>
+  );
+}
+
+/** A ring and six sparks that fly out once, behind the heart; purely decorative. */
+function HeartBurst() {
+  const transition = { duration: DURATION.panel * 2, ease: EASE_STANDARD };
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 grid place-items-center"
+    >
+      <motion.span
+        className="border-brand col-start-1 row-start-1 size-5 rounded-full border-2"
+        initial={{ scale: 0.3, opacity: 0.9 }}
+        animate={{ scale: 1.7, opacity: 0 }}
+        transition={transition}
+      />
+      {SPARKS.map((spark) => (
+        <motion.span
+          key={`${spark.x}:${spark.y}`}
+          className="bg-brand col-start-1 row-start-1 size-1 rounded-full"
+          initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+          animate={{ x: spark.x, y: spark.y, scale: 0.4, opacity: 0 }}
+          transition={transition}
+        />
+      ))}
+    </span>
   );
 }
 
