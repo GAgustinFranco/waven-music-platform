@@ -3,7 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Disc3, History, ListMusic } from 'lucide-react';
 import Link from 'next/link';
-import { MediaCard, MediaGrid, MediaGridSkeleton } from '@/components/catalog/media-card';
+import { MediaCard } from '@/components/catalog/media-card';
+import { MediaCarousel, MediaCarouselSkeleton } from '@/components/catalog/media-carousel';
 import { Section } from '@/components/catalog/section';
 import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { TrackList, TrackListSkeleton, TrackRow } from '@/components/catalog/track-row';
@@ -40,7 +41,7 @@ export function HomeView() {
           <>
             <LoadingStatus label="Loading your home page" />
             <Section id="new-releases" title="New releases">
-              <MediaGridSkeleton />
+              <MediaCarouselSkeleton />
             </Section>
             <Section id="popular" title="Popular tracks">
               <TrackListSkeleton />
@@ -52,7 +53,7 @@ export function HomeView() {
           <>
             <Section id="new-releases" title="New releases">
               {data.newReleases.length > 0 ? (
-                <MediaGrid label="New releases">
+                <MediaCarousel label="New releases">
                   {data.newReleases.map((album) => (
                     <li key={album.id}>
                       <MediaCard
@@ -65,7 +66,7 @@ export function HomeView() {
                       />
                     </li>
                   ))}
-                </MediaGrid>
+                </MediaCarousel>
               ) : (
                 <EmptyState
                   icon={Disc3}
