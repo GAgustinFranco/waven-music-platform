@@ -24,11 +24,14 @@ import {
   SearchField,
   useTableState,
 } from './table';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 
 export const TITLE_MAX = 200;
 
 /** Albums (US-17): list and create; each album opens in its editor. */
 export function AlbumsView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useAdminReady();
   const table = useTableState();
   const albums = useQuery({
@@ -40,7 +43,7 @@ export function AlbumsView() {
 
   const columns: Column<AdminAlbum>[] = [
     {
-      header: 'Album',
+      header: t.catalog.album,
       cell: (album) => (
         <Link
           href={`/admin/albums/${album.id}`}
@@ -51,10 +54,14 @@ export function AlbumsView() {
         </Link>
       ),
     },
-    { header: 'Artist', cell: (album) => album.artist.name },
-    { header: 'Released', cell: (album) => formatDate(album.releaseDate), optional: true },
+    { header: t.catalog.artist, cell: (album) => album.artist.name },
     {
-      header: 'Source',
+      header: t.admin.albums.released,
+      cell: (album) => formatDate(album.releaseDate, locale),
+      optional: true,
+    },
+    {
+      header: t.admin.artists.source,
       cell: (album) => <span className="capitalize">{album.source}</span>,
       optional: true,
     },
@@ -63,18 +70,18 @@ export function AlbumsView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Albums"
-        description="Open an album to edit it, upload its cover and add tracks."
+        title={t.admin.nav.albums}
+        description={t.admin.albums.description}
         actions={
           <Button className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
-            New album
+            {t.admin.albums.new}
           </Button>
         }
       />
-      <SearchField value={table.search} onChange={table.setSearch} label="Search albums" />
+      <SearchField value={table.search} onChange={table.setSearch} label={t.admin.albums.search} />
       <DataTable
-        caption="Albums"
+        caption={t.admin.nav.albums}
         columns={columns}
         rows={albums.data?.items}
         rowKey={(album) => album.id}
@@ -82,10 +89,10 @@ export function AlbumsView() {
         stale={albums.isPlaceholderData}
         error={albums.isError}
         onRetry={() => void albums.refetch()}
-        empty={{ icon: Disc3, title: 'No albums found', description: 'Create one to start.' }}
+        empty={{ icon: Disc3, title: t.admin.albums.empty, description: t.admin.createOne }}
       />
       <Pagination
-        label="Albums"
+        label={t.admin.nav.albums}
         total={albums.data?.total}
         offset={table.offset}
         limit={table.limit}
@@ -94,8 +101,8 @@ export function AlbumsView() {
       <FormDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New album"
-        description="Next, you can upload the cover and add its tracks."
+        title={t.admin.albums.new}
+        description={t.admin.albums.newDescription}
       >
         <CreateAlbumForm onCancel={() => setCreating(false)} />
       </FormDialog>
@@ -104,6 +111,7 @@ export function AlbumsView() {
 }
 
 function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [artistSearch, setArtistSearch] = useState('');
   const [artistId, setArtistId] = useState('');
@@ -115,8 +123,8 @@ function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
     placeholderData: keepPreviousData,
   });
   const save = useSaveAlbum();
-  const artistError = artistId ? null : 'Choose an artist.';
-  const titleError = title.trim() ? null : 'Enter a title.';
+  const artistError = artistId ? null : t.admin.albums.artistRequired;
+  const titleError = title.trim() ? null : t.admin.titleRequired;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -128,10 +136,10 @@ function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
       { body: { artistId, title: title.trim(), releaseDate: orNull(releaseDate) } },
       {
         onSuccess: (album) => {
-          toast.success('Album created');
+          toast.success(t.admin.albums.created);
           router.push(`/admin/albums/${album.id}`);
         },
-        onError: (error) => toast.error(errorMessage(error, "Couldn't create the album.")),
+        onError: (error) => toast.error(errorMessage(error, t.admin.albums.createError)),
       },
     );
   };
@@ -139,10 +147,14 @@ function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Artist</legend>
-        <SearchField value={artistSearch} onChange={setArtistSearch} label="Find an artist" />
+        <legend className="mb-1.5 text-sm font-medium">{t.catalog.artist}</legend>
+        <SearchField
+          value={artistSearch}
+          onChange={setArtistSearch}
+          label={t.admin.albums.findArtist}
+        />
         <label htmlFor="album-artist" className="sr-only">
-          Artist
+          {t.catalog.artist}
         </label>
         <select
           id="album-artist"
@@ -154,8 +166,8 @@ function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
         >
           <option value="">
             {artists.data && artists.data.items.length === 0
-              ? 'No artists match'
-              : 'Choose an artist'}
+              ? t.admin.albums.noArtistMatch
+              : t.admin.albums.chooseArtist}
           </option>
           {artists.data?.items.map((artist) => (
             <option key={artist.id} value={artist.id}>
@@ -171,24 +183,29 @@ function CreateAlbumForm({ onCancel }: { onCancel: () => void }) {
               : 'text-muted-foreground min-h-5 text-xs'
           }
         >
-          {submitted && artistError ? artistError : 'Create the artist first if it is not listed.'}
+          {submitted && artistError ? artistError : t.admin.albums.artistHint}
         </p>
       </fieldset>
       <TextField
-        label="Title"
+        label={t.admin.titleField}
         value={title}
         onChange={setTitle}
         maxLength={TITLE_MAX}
         required
         error={submitted ? titleError : null}
       />
-      <TextField label="Release date" type="date" value={releaseDate} onChange={setReleaseDate} />
+      <TextField
+        label={t.admin.albums.releaseDate}
+        type="date"
+        value={releaseDate}
+        onChange={setReleaseDate}
+      />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit" disabled={save.isPending} className={PRIMARY_BUTTON}>
-          {save.isPending ? 'Creating…' : 'Create album'}
+          {save.isPending ? t.admin.creating : t.admin.albums.create}
         </Button>
       </DialogFooter>
     </form>

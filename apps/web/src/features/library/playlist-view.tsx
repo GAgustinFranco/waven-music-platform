@@ -43,16 +43,18 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { NotFoundState } from '@/features/catalog/not-found-state';
 import { isNotFound, isUuid, type Track } from '@/lib/api/catalog';
 import { type PlaylistDetail, type PlaylistEntry, playlistQuery } from '@/lib/api/library';
-import { formatTotalDuration, pluralize } from '@/lib/format';
+import { formatTotalDuration } from '@/lib/format';
 import { coverTransitionName } from '@/lib/view-transition';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { GhostMosaic } from './ghost-mosaic';
 import { useMoveEntry, useRemoveEntry } from './mutations';
 import { DeletePlaylistDialog, EditPlaylistDialog } from './playlist-dialogs';
 import { useLikedSet } from './use-liked';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 export function PlaylistView() {
   const { id } = useParams<{ id: string }>();
+  const t = useT();
   const validId = isUuid(id);
   const ready = useSessionReady();
   const { data, isPending, isError, error, refetch, isRefetching } = useQuery({
@@ -67,7 +69,7 @@ export function PlaylistView() {
   if (isPending) {
     return (
       <>
-        <LoadingStatus label="Loading playlist" />
+        <LoadingStatus label={t.library.loadingPlaylist} />
         <DominantHeaderSkeleton />
         <div className="px-gutter lg:px-gutter-lg pt-6">
           <TrackListSkeleton count={8} />
@@ -88,6 +90,7 @@ export function PlaylistView() {
 }
 
 function Playlist({ playlist }: { playlist: PlaylistDetail }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const playQueue = usePlayerStore((state) => state.playQueue);
@@ -109,7 +112,7 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
     <>
       <title>{`${playlist.name} · Waven`}</title>
       <DominantHeader
-        kind="Playlist"
+        kind={t.library.playlist}
         title={playlist.name}
         transitionName={coverTransitionName('playlist', playlist.id)}
         image={null}
@@ -132,11 +135,11 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
           <p className="text-muted-foreground mb-1 line-clamp-2">{playlist.description}</p>
         ) : null}
         <p className="flex flex-wrap items-center gap-x-1.5">
-          <span>{pluralize(playlist.entries.length, 'track')}</span>
+          <span>{t.count.tracks(playlist.entries.length)}</span>
           {tracks.length > 0 ? (
             <>
               <span aria-hidden="true">·</span>
-              <span>{formatTotalDuration(playlist.durationMs)}</span>
+              <span>{formatTotalDuration(playlist.durationMs, t)}</span>
             </>
           ) : null}
         </p>
@@ -153,7 +156,7 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
                 type="button"
                 variant="ghost"
                 size="icon-lg"
-                aria-label={`More options for ${playlist.name}`}
+                aria-label={t.common.moreOptionsFor(playlist.name)}
                 className="text-muted-foreground hover:text-foreground"
               >
                 <MoreHorizontal aria-hidden="true" className="size-6" />
@@ -162,11 +165,11 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuItem onSelect={() => setEditing(true)}>
                 <Pencil aria-hidden="true" />
-                Edit details
+                {t.library.editDetails}
               </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
                 <Trash2 aria-hidden="true" />
-                Delete playlist
+                {t.library.deletePlaylist}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -186,11 +189,11 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
           <EmptyState
             icon={ListMusic}
             backdrop={<GhostMosaic />}
-            title="This playlist is empty"
-            description="Add tracks from any album, artist or list with the “More options” menu of a track."
+            title={t.library.playlistEmpty}
+            description={t.library.playlistEmptyDescription}
           >
             <Button asChild variant="secondary">
-              <Link href="/">Find something to add</Link>
+              <Link href="/">{t.library.findSomething}</Link>
             </Button>
           </EmptyState>
         )}
@@ -209,6 +212,7 @@ function PlaylistEntries({
   playlist: PlaylistDetail;
   onPlay: (entry: PlaylistEntry) => void;
 }) {
+  const t = useT();
   const entries = playlist.entries;
   const move = useMoveEntry(playlist.id);
   const remove = useRemoveEntry(playlist.id);
@@ -219,7 +223,7 @@ function PlaylistEntries({
   );
 
   const titleOf = (id: string | number) =>
-    entries.find((entry) => entry.id === id)?.track.title ?? 'track';
+    entries.find((entry) => entry.id === id)?.track.title ?? t.dnd.fallbackTitle;
   const placeOf = (id: string | number) => entries.findIndex((entry) => entry.id === id) + 1;
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -228,7 +232,7 @@ function PlaylistEntries({
     if (from >= 0 && to >= 0 && from !== to) {
       move.mutate(
         { entryId: String(active.id), from, to },
-        { onError: () => toast.error("Couldn't reorder the playlist. Try again.") },
+        { onError: () => toast.error(t.library.reorderError) },
       );
     }
   };
@@ -240,21 +244,20 @@ function PlaylistEntries({
       onDragEnd={onDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable:
-            'To reorder, press Space or Enter on the handle, move with the arrow keys, then press Space or Enter again to drop, or Escape to cancel.',
+          draggable: t.dnd.instructions,
         },
         announcements: {
           onDragStart: ({ active }) =>
-            `Picked up ${titleOf(active.id)}, position ${placeOf(active.id)} of ${entries.length}.`,
+            t.dnd.pickedUp(titleOf(active.id), placeOf(active.id), entries.length),
           onDragOver: ({ active, over }) =>
             over
-              ? `${titleOf(active.id)} moved to position ${placeOf(over.id)}.`
-              : `${titleOf(active.id)} is outside the list.`,
+              ? t.dnd.movedTo(titleOf(active.id), placeOf(over.id))
+              : t.dnd.outside(titleOf(active.id)),
           onDragEnd: ({ active, over }) =>
             over
-              ? `${titleOf(active.id)} dropped at position ${placeOf(over.id)}.`
-              : `${titleOf(active.id)} dropped.`,
-          onDragCancel: ({ active }) => `Reordering ${titleOf(active.id)} cancelled.`,
+              ? t.dnd.droppedAt(titleOf(active.id), placeOf(over.id))
+              : t.dnd.dropped(titleOf(active.id)),
+          onDragCancel: ({ active }) => t.dnd.cancelled(titleOf(active.id)),
         },
       }}
     >
@@ -262,7 +265,7 @@ function PlaylistEntries({
         items={entries.map((entry) => entry.id)}
         strategy={verticalListSortingStrategy}
       >
-        <TrackList label={`${playlist.name} tracks`}>
+        <TrackList label={t.catalog.albumTracks(playlist.name)}>
           {entries.map((entry, index) => (
             <SortableEntry
               key={entry.id}
@@ -275,8 +278,8 @@ function PlaylistEntries({
                   { entryId: entry.id },
                   {
                     onSuccess: () =>
-                      toast.success(`Removed ${entry.track.title} from ${playlist.name}`),
-                    onError: () => toast.error("Couldn't remove the track. Try again."),
+                      toast.success(t.library.removed(entry.track.title, playlist.name)),
+                    onError: () => toast.error(t.library.removeError),
                   },
                 )
               }
@@ -301,6 +304,7 @@ function SortableEntry({
   onPlay: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const {
     attributes,
     listeners,
@@ -326,7 +330,7 @@ function SortableEntry({
       menuItems={
         <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           <Trash2 aria-hidden="true" />
-          Remove from this playlist
+          {t.library.removeFromPlaylist}
         </DropdownMenuItem>
       }
       handle={
@@ -335,7 +339,7 @@ function SortableEntry({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`Reorder ${entry.track.title}`}
+          aria-label={t.dnd.reorder(entry.track.title)}
           className="text-muted-foreground hover:text-foreground cursor-grab touch-none active:cursor-grabbing"
           {...attributes}
           {...listeners}

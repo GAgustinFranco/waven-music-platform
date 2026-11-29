@@ -11,6 +11,7 @@ import { meKeys } from '@/lib/api/queries';
 import { claimActivation } from './activation';
 import { PremiumActivation } from './premium-activation';
 import { checkoutOutcome } from './subscription';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const POLL_MS = 2000;
 /** After this long the page stops polling and says the confirmation may come later. */
@@ -22,6 +23,7 @@ const GIVE_UP_MS = 60_000;
  * until the subscription leaves `pending`.
  */
 export function BillingReturnView() {
+  const t = useT();
   const ready = useSessionReady();
   const queryClient = useQueryClient();
   const [gaveUp, setGaveUp] = useState(false);
@@ -69,20 +71,20 @@ export function BillingReturnView() {
     outcome === 'premium'
       ? {
           icon: <CircleCheck aria-hidden="true" className="text-success size-12" />,
-          title: 'Welcome to Premium',
-          body: 'Your payment was confirmed. Enjoy unlimited playlists and switch themes from your profile.',
+          title: t.billing.return.premiumTitle,
+          body: t.billing.return.premiumBody,
         }
       : outcome === 'not-completed'
         ? {
             icon: <CircleX aria-hidden="true" className="text-danger size-12" />,
-            title: 'The payment wasn’t completed',
-            body: 'Nothing was charged. You can try again from the Premium page.',
+            title: t.billing.return.failedTitle,
+            body: t.billing.return.failedBody,
           }
         : gaveUp || status.isError
           ? {
               icon: <CircleDashed aria-hidden="true" className="text-warning size-12" />,
-              title: 'Still waiting for Mercado Pago',
-              body: 'The confirmation can take a few minutes. Your plan updates as soon as it arrives; check your profile later.',
+              title: t.billing.return.lateTitle,
+              body: t.billing.return.lateBody,
             }
           : {
               icon: (
@@ -91,8 +93,8 @@ export function BillingReturnView() {
                   className="text-brand size-12 animate-spin motion-reduce:animate-none"
                 />
               ),
-              title: 'Confirming your payment…',
-              body: 'This usually takes a few seconds. Please keep this page open.',
+              title: t.billing.return.waitingTitle,
+              body: t.billing.return.waitingBody,
             };
 
   return (
@@ -108,15 +110,15 @@ export function BillingReturnView() {
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {outcome === 'premium' ? (
             <Button asChild className="bg-brand text-primary-foreground hover:bg-brand-hover">
-              <Link href="/">Start listening</Link>
+              <Link href="/">{t.billing.return.start}</Link>
             </Button>
           ) : outcome === 'not-completed' ? (
             <Button asChild className="bg-brand text-primary-foreground hover:bg-brand-hover">
-              <Link href="/premium">Back to Premium</Link>
+              <Link href="/premium">{t.billing.return.back}</Link>
             </Button>
           ) : null}
           <Button asChild variant="ghost">
-            <Link href="/profile">Go to your profile</Link>
+            <Link href="/profile">{t.billing.return.profile}</Link>
           </Button>
         </div>
       </section>

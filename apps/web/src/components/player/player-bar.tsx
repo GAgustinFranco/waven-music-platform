@@ -10,17 +10,19 @@ import { selectCurrentTrack, usePlayerStore } from '@/stores/player.store';
 import { TransportControls, VolumeControl } from './controls';
 import { NowPlaying } from './now-playing';
 import { SeekBar } from './seek-bar';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const COVER_LAYOUT_ID = 'now-playing-cover-bar';
 
 /** Fixed 88 px player bar from 768 px up (ARCHITECTURE §7). */
 export function PlayerBar() {
+  const t = useT();
   const track = usePlayerStore(selectCurrentTrack);
   const [open, setOpen] = useState(false);
 
   return (
     <section
-      aria-label="Player"
+      aria-label={t.player.region}
       className="h-player bg-surface border-border px-gutter-lg hidden items-center gap-4 border-t md:col-span-full md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]"
     >
       {track ? (
@@ -32,7 +34,7 @@ export function PlayerBar() {
               <NowPlayingTrigger>
                 <button
                   type="button"
-                  aria-label={`Open Now Playing: ${track.title} by ${track.artist.name}`}
+                  aria-label={t.player.openNowPlayingTrack(track.title, track.artist.name)}
                   className="shrink-0 rounded-md"
                 >
                   {cover}
@@ -52,7 +54,7 @@ export function PlayerBar() {
               size="icon-lg"
               className="text-muted-foreground hover:text-foreground rounded-full"
             >
-              <Link href="/queue" aria-label="Queue">
+              <Link href="/queue" aria-label={t.player.queue}>
                 <ListMusic aria-hidden="true" className="size-5" />
               </Link>
             </Button>
@@ -64,7 +66,7 @@ export function PlayerBar() {
                 type="button"
                 variant="ghost"
                 size="icon-lg"
-                aria-label="Open Now Playing"
+                aria-label={t.player.openNowPlaying}
                 className="text-muted-foreground hover:text-foreground rounded-full"
               >
                 <Maximize2 aria-hidden="true" className="size-5" />
@@ -75,7 +77,7 @@ export function PlayerBar() {
       ) : (
         <div className="col-span-full flex items-center gap-3">
           <Music aria-hidden="true" className="text-muted-foreground size-5" />
-          <p className="text-muted-foreground text-sm">Nothing playing yet.</p>
+          <p className="text-muted-foreground text-sm">{t.player.nothingPlaying}</p>
         </div>
       )}
     </section>

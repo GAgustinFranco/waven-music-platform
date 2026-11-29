@@ -14,10 +14,12 @@ import { type HeroPick, HomeHero } from './hero/home-hero';
 import { homeQuery } from '@/lib/api/catalog';
 import { releaseYear } from '@/lib/format';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const HOME: PlaySource = { context: 'home', id: null };
 
 export function HomeView() {
+  const t = useT();
   const ready = useSessionReady();
   const { data, isPending, isError, refetch, isRefetching } = useQuery({
     ...homeQuery(),
@@ -39,11 +41,11 @@ export function HomeView() {
       <div className="px-gutter lg:px-gutter-lg flex flex-col gap-10 pt-4">
         {isPending ? (
           <>
-            <LoadingStatus label="Loading your home page" />
-            <Section id="new-releases" title="New releases">
+            <LoadingStatus label={t.home.loading} />
+            <Section id="new-releases" title={t.home.newReleases}>
               <MediaCarouselSkeleton />
             </Section>
-            <Section id="popular" title="Popular tracks">
+            <Section id="popular" title={t.home.popularTracks}>
               <TrackListSkeleton />
             </Section>
           </>
@@ -51,9 +53,9 @@ export function HomeView() {
           <ErrorState onRetry={() => void refetch()} retrying={isRefetching} />
         ) : (
           <>
-            <Section id="new-releases" title="New releases">
+            <Section id="new-releases" title={t.home.newReleases}>
               {data.newReleases.length > 0 ? (
-                <MediaCarousel label="New releases">
+                <MediaCarousel label={t.home.newReleases}>
                   {data.newReleases.map((album) => (
                     <li key={album.id}>
                       <MediaCard
@@ -71,15 +73,15 @@ export function HomeView() {
                 <EmptyState
                   icon={Disc3}
                   as="h3"
-                  title="No releases yet"
-                  description="New albums will show up here as soon as they are added."
+                  title={t.home.noReleases}
+                  description={t.home.noReleasesDescription}
                 />
               )}
             </Section>
 
-            <Section id="popular" title="Popular tracks">
+            <Section id="popular" title={t.home.popularTracks}>
               {data.popularTracks.length > 0 ? (
-                <TrackList label="Popular tracks">
+                <TrackList label={t.home.popularTracks}>
                   {data.popularTracks.map((track, index) => (
                     <TrackRow
                       key={track.id}
@@ -96,29 +98,29 @@ export function HomeView() {
                 <EmptyState
                   icon={ListMusic}
                   as="h3"
-                  title="Nothing popular yet"
-                  description="The most played tracks will appear here."
+                  title={t.home.noPopular}
+                  description={t.home.noPopularDescription}
                 />
               )}
             </Section>
 
             <Section
               id="recently-played"
-              title="Recently played"
+              title={t.home.recentlyPlayed}
               action={
                 data.recentlyPlayed.length > 0 ? (
                   <Link
                     href="/history"
                     className="text-muted-foreground hover:text-foreground rounded-sm text-sm font-medium"
                   >
-                    Show all
-                    <span className="sr-only"> listening history</span>
+                    {t.common.showAll}
+                    <span className="sr-only"> {t.home.historySr}</span>
                   </Link>
                 ) : null
               }
             >
               {data.recentlyPlayed.length > 0 ? (
-                <TrackList label="Recently played">
+                <TrackList label={t.home.recentlyPlayed}>
                   {data.recentlyPlayed.map((track, index) => (
                     <TrackRow
                       key={track.id}
@@ -135,8 +137,8 @@ export function HomeView() {
                 <EmptyState
                   icon={History}
                   as="h3"
-                  title="No listening history yet"
-                  description="Tracks you play will show up here so you can jump back in."
+                  title={t.home.noHistory}
+                  description={t.home.noHistoryDescription}
                 />
               )}
             </Section>

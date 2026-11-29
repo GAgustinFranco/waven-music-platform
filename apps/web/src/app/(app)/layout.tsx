@@ -15,6 +15,7 @@ import { SessionGate } from '@/features/auth/session-gate';
 import { LibraryProvider } from '@/features/library/library-provider';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { PlayerEngine } from '@/features/player/player-engine';
+import { SkipLink } from '@/components/layout/skip-link';
 
 /**
  * App shell (ARCHITECTURE §7): sidebar + scrolling content + player bar on
@@ -25,12 +26,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
   return (
     <LibraryProvider>
       <div className="md:grid-cols-[var(--spacing-sidebar-collapsed)_minmax(0,1fr)] lg:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)] flex h-dvh flex-col overflow-hidden md:grid md:grid-rows-[minmax(0,1fr)_auto]">
-        <a
-          href="#main"
-          className="bg-brand text-primary-foreground sr-only z-50 rounded-md px-4 py-2 font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Skip to content
-        </a>
+        <SkipLink />
 
         <Sidebar />
 

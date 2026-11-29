@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { BackdropTile, fillCovers } from '@/features/auth/backdrop/shared';
 import { showcaseQuery } from '@/lib/api/catalog';
 import { EASE_STANDARD } from '@/lib/motion';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const RING = 8;
 /** Ring radius and where each cover starts, in px from the gem. */
@@ -43,6 +44,7 @@ export function PremiumActivation({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   const { data } = useQuery(showcaseQuery());
   const covers = fillCovers(data?.covers ?? [], RING);
@@ -108,18 +110,18 @@ export function PremiumActivation({
                 tabIndex={-1}
                 className="text-3xl font-bold tracking-tight outline-none sm:text-5xl"
               >
-                You’re on Premium
+                {t.billing.activation.title}
               </h2>
             </DialogPrimitive.Title>
             <DialogPrimitive.Description className="text-muted-foreground max-w-sm">
-              Unlimited playlists and every theme are yours. Thanks for supporting Waven.
+              {t.billing.activation.body}
             </DialogPrimitive.Description>
             <DialogPrimitive.Close asChild>
               <Button
                 size="lg"
                 className="bg-brand text-primary-foreground hover:bg-brand-hover mt-2"
               >
-                Continue
+                {t.common.continue}
               </Button>
             </DialogPrimitive.Close>
           </motion.div>

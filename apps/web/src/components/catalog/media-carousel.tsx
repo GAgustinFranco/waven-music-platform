@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useId, useMemo, useSyncExternalStore } fro
 import { Button } from '@/components/ui/button';
 import { carouselSnapshot, parseCarouselSnapshot, subscribeCarousel } from './carousel-controls';
 import { MediaCardSkeleton } from './media-card';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Card widths: about two per row on phones, then fixed tiles (the same as `CARD_SIZES`). */
 const SLIDE = 'min-w-0 shrink-0 grow-0 basis-[45%] sm:basis-44 lg:basis-50';
@@ -18,6 +19,7 @@ const SLIDE = 'min-w-0 shrink-0 grow-0 basis-[45%] sm:basis-44 lg:basis-50';
  * prefers-reduced-motion the arrows jump instead of gliding.
  */
 export function MediaCarousel({ label, children }: { label: string; children: ReactNode }) {
+  const t = useT();
   const viewportId = useId();
   const reduceMotion = useReducedMotion() ?? false;
   const [viewportRef, api] = useEmblaCarousel({
@@ -41,7 +43,7 @@ export function MediaCarousel({ label, children }: { label: string; children: Re
   return (
     <div
       role="region"
-      aria-roledescription="carousel"
+      aria-roledescription={t.carousel.role}
       aria-label={label}
       className="group/carousel relative"
     >
@@ -53,14 +55,14 @@ export function MediaCarousel({ label, children }: { label: string; children: Re
       </div>
       <CarouselArrow
         direction="prev"
-        label={`Scroll ${label} back`}
+        label={t.carousel.back(label)}
         controls={viewportId}
         enabled={canPrev}
         onClick={scrollPrev}
       />
       <CarouselArrow
         direction="next"
-        label={`Scroll ${label} forward`}
+        label={t.carousel.forward(label)}
         controls={viewportId}
         enabled={canNext}
         onClick={scrollNext}

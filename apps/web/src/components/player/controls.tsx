@@ -17,6 +17,7 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { usePlayerStore } from '@/stores/player.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const ICON_BUTTON = 'text-muted-foreground hover:text-foreground rounded-full';
 const ACTIVE = 'text-brand hover:text-brand-hover';
@@ -26,12 +27,13 @@ export function PlayPauseButton({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) 
   const isPlaying = usePlayerStore((state) => state.isPlaying);
   const buffering = usePlayerStore((state) => state.buffering && state.isPlaying);
   const togglePlay = usePlayerStore((state) => state.togglePlay);
+  const t = useT();
   const Icon = buffering ? LoaderCircle : isPlaying ? Pause : Play;
 
   return (
     <Button
       type="button"
-      aria-label={isPlaying ? 'Pause' : 'Play'}
+      aria-label={isPlaying ? t.player.pause : t.player.play}
       onClick={togglePlay}
       className={cn(
         'bg-foreground text-background hover:bg-foreground/90 rounded-full hover:scale-105',
@@ -53,13 +55,14 @@ export function PlayPauseButton({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) 
 }
 
 export function PreviousButton({ className }: { className?: string }) {
+  const t = useT();
   const previous = usePlayerStore((state) => state.previous);
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-lg"
-      aria-label="Previous"
+      aria-label={t.player.previous}
       onClick={previous}
       className={cn(ICON_BUTTON, className)}
     >
@@ -69,13 +72,14 @@ export function PreviousButton({ className }: { className?: string }) {
 }
 
 export function NextButton({ className }: { className?: string }) {
+  const t = useT();
   const next = usePlayerStore((state) => state.next);
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-lg"
-      aria-label="Next"
+      aria-label={t.player.next}
       onClick={() => next()}
       className={cn(ICON_BUTTON, className)}
     >
@@ -85,6 +89,7 @@ export function NextButton({ className }: { className?: string }) {
 }
 
 export function ShuffleButton({ className }: { className?: string }) {
+  const t = useT();
   const shuffle = usePlayerStore((state) => state.shuffle);
   const toggleShuffle = usePlayerStore((state) => state.toggleShuffle);
   return (
@@ -92,7 +97,7 @@ export function ShuffleButton({ className }: { className?: string }) {
       type="button"
       variant="ghost"
       size="icon-lg"
-      aria-label="Shuffle"
+      aria-label={t.player.shuffle}
       aria-pressed={shuffle}
       onClick={() => toggleShuffle()}
       className={cn(ICON_BUTTON, shuffle && ACTIVE, className)}
@@ -102,13 +107,8 @@ export function ShuffleButton({ className }: { className?: string }) {
   );
 }
 
-const REPEAT_LABEL = {
-  off: 'Repeat: off',
-  all: 'Repeat: all',
-  one: 'Repeat: one track',
-} as const;
-
 export function RepeatButton({ className }: { className?: string }) {
+  const t = useT();
   const repeat = usePlayerStore((state) => state.repeat);
   const cycleRepeat = usePlayerStore((state) => state.cycleRepeat);
   const Icon = repeat === 'one' ? Repeat1 : Repeat;
@@ -117,7 +117,7 @@ export function RepeatButton({ className }: { className?: string }) {
       type="button"
       variant="ghost"
       size="icon-lg"
-      aria-label={REPEAT_LABEL[repeat]}
+      aria-label={t.player.repeatLabel[repeat]}
       onClick={cycleRepeat}
       className={cn(ICON_BUTTON, repeat !== 'off' && ACTIVE, className)}
     >
@@ -140,6 +140,7 @@ export function TransportControls({ size = 'md' }: { size?: 'md' | 'lg' }) {
 }
 
 export function VolumeControl() {
+  const t = useT();
   const volume = usePlayerStore((state) => state.volume);
   const muted = usePlayerStore((state) => state.muted);
   const setVolume = usePlayerStore((state) => state.setVolume);
@@ -153,14 +154,14 @@ export function VolumeControl() {
         type="button"
         variant="ghost"
         size="icon-lg"
-        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-label={muted ? t.player.unmute : t.player.mute}
         onClick={toggleMute}
         className={ICON_BUTTON}
       >
         <Icon aria-hidden="true" className="size-5" />
       </Button>
       <Slider
-        label="Volume"
+        label={t.player.volume}
         valueText={`${Math.round(level * 100)}%`}
         className="w-24"
         min={0}

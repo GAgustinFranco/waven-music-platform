@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { playerStore } from '@/stores/player.store';
-
-const REPEAT_MESSAGE = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one track' } as const;
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /**
  * Speaks mode changes for screen readers, since the keyboard shortcuts
  * (M, S, R) change them without moving focus to the buttons.
  */
 export function PlayerAnnouncer() {
+  const t = useT();
   const [message, setMessage] = useState('');
 
   useEffect(
@@ -20,14 +20,14 @@ export function PlayerAnnouncer() {
           return;
         }
         if (state.shuffle !== prev.shuffle) {
-          setMessage(state.shuffle ? 'Shuffle on' : 'Shuffle off');
+          setMessage(state.shuffle ? t.player.shuffleOn : t.player.shuffleOff);
         } else if (state.repeat !== prev.repeat) {
-          setMessage(REPEAT_MESSAGE[state.repeat]);
+          setMessage(t.player.repeatMessage[state.repeat]);
         } else if (state.muted !== prev.muted) {
-          setMessage(state.muted ? 'Muted' : 'Unmuted');
+          setMessage(state.muted ? t.player.muted : t.player.unmuted);
         }
       }),
-    [],
+    [t],
   );
 
   return (

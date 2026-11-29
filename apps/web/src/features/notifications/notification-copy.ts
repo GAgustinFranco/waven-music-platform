@@ -1,3 +1,5 @@
+import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { Locale } from '@/lib/i18n/locale';
 import type { AppNotification, Reminder } from '@/lib/api/notifications';
 
 /** What a notification says. The API sends only the type and data; the copy lives here. */
@@ -10,29 +12,36 @@ export interface NotificationCopy {
 
 export function describeNotification(
   notification: Pick<AppNotification, 'type'>,
+  t: Dictionary,
 ): NotificationCopy {
+  const copy = t.notifications.types;
   switch (notification.type) {
     case 'welcome':
       return {
-        title: 'Welcome to Waven',
-        body: 'Your library starts here. Find something to play on Home.',
+        title: copy.welcomeTitle,
+        body: copy.welcomeBody,
         href: '/',
       };
     case 'premium-activated':
       return {
-        title: "You're on Premium",
-        body: 'Unlimited playlists and every theme are yours. See your plan in your profile.',
+        title: copy.premiumTitle,
+        body: copy.premiumBody,
         href: '/profile',
       };
   }
 }
 
-export function describeReminder(reminder: Reminder, email: string | null): NotificationCopy {
+export function describeReminder(
+  reminder: Reminder,
+  email: string | null,
+  t: Dictionary,
+): NotificationCopy {
+  const copy = t.notifications.types;
   switch (reminder.type) {
     case 'verify-email':
       return {
-        title: 'Verify your email',
-        body: `We sent a link to ${email ?? 'your inbox'}. Open it to confirm your address, and check your spam folder if it is not there.`,
+        title: copy.verifyTitle,
+        body: copy.verifyBody(email),
         href: null,
       };
   }
@@ -47,15 +56,29 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ];
 
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+const relativeFormats = new Map<Locale, Intl.RelativeTimeFormat>();
 
-/** "just now", "5 minutes ago", "yesterday"… */
-export function formatRelativeTime(iso: string, now: Date = new Date()): string {
+function relativeFormat(locale: Locale): Intl.RelativeTimeFormat {
+  let format = relativeFormats.get(locale);
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    relativeFormats.set(locale, format);
+  }
+  return format;
+}
+
+/** "just now", "5 minutes ago", "yesterday" ("hace 5 minutos", "ayer")… */
+export function formatRelativeTime(
+  iso: string,
+  t: Dictionary,
+  locale: Locale,
+  now: Date = new Date(),
+): string {
   const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) {
-      return relative.format(Math.trunc(seconds / size), unit);
+      return relativeFormat(locale).format(Math.trunc(seconds / size), unit);
     }
   }
-  return 'just now';
+  return t.notifications.justNow;
 }

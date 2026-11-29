@@ -3,28 +3,29 @@ import type { components } from './api/schema';
 export type Theme = components['schemas']['Theme'];
 export type Backdrop = components['schemas']['Backdrop'];
 
+/** `name` is the theme's own name in every language; its note is in the dictionary. */
 export interface ThemeOption {
   id: Theme;
   name: string;
-  note: string;
 }
 
 /** Picker order; the first one is Waven's own look and the Free plan's. */
 export const THEME_OPTIONS: readonly ThemeOption[] = [
-  { id: 'violet', name: 'Midnight Violet', note: 'Waven’s default' },
-  { id: 'dynamic', name: 'Dynamic', note: 'Follows the album playing' },
-  { id: 'ocean', name: 'Deep Ocean', note: 'Cool blue' },
-  { id: 'ember', name: 'Ember', note: 'Warm amber' },
-  { id: 'rose', name: 'Rose Noir', note: 'Plum and rose' },
-  { id: 'aurora', name: 'Aurora', note: 'Teal and violet light' },
-  { id: 'sunset', name: 'Sunset', note: 'Coral dusk' },
-  { id: 'mono', name: 'Studio Mono', note: 'Grayscale, art first' },
+  { id: 'violet', name: 'Midnight Violet' },
+  { id: 'dynamic', name: 'Dynamic' },
+  { id: 'ocean', name: 'Deep Ocean' },
+  { id: 'ember', name: 'Ember' },
+  { id: 'rose', name: 'Rose Noir' },
+  { id: 'aurora', name: 'Aurora' },
+  { id: 'sunset', name: 'Sunset' },
+  { id: 'mono', name: 'Studio Mono' },
 ];
 
-export const BACKDROP_OPTIONS: readonly { id: Backdrop; name: string }[] = [
-  { id: 'solid', name: 'Solid' },
-  { id: 'glow', name: 'Soft glow' },
-  { id: 'ambient', name: 'Ambient' },
+/** Picker order; the names are in the dictionary (`appearance.backdrops`). */
+export const BACKDROP_OPTIONS: readonly { id: Backdrop }[] = [
+  { id: 'solid' },
+  { id: 'glow' },
+  { id: 'ambient' },
 ];
 
 type Rgb = [number, number, number];

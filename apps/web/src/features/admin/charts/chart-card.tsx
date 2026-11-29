@@ -3,6 +3,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { cn } from 'cn';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 export const CHART_CARD = 'bg-surface flex flex-col gap-4 rounded-lg p-5';
 /** Chart and table share this height, so toggling between them never shifts the page. */
@@ -39,6 +40,7 @@ export function ChartCard({
   className,
   children,
 }: ChartCardProps) {
+  const t = useT();
   const id = useId();
   const [showTable, setShowTable] = useState(false);
 
@@ -65,7 +67,7 @@ export function ChartCard({
             aria-controls={`${id}-body`}
             className="text-muted-foreground hover:text-foreground shrink-0 rounded-md text-sm font-medium underline-offset-4 hover:underline"
           >
-            {showTable ? 'Show chart' : 'Show table'}
+            {showTable ? t.admin.charts.showChart : t.admin.charts.showTable}
           </button>
         )}
       </div>
@@ -86,7 +88,7 @@ export function ChartCard({
             className="h-full overflow-y-auto rounded-md"
             tabIndex={0}
             role="region"
-            aria-label={`${title} table`}
+            aria-label={t.admin.charts.tableOf(title)}
           >
             <table className="w-full text-left text-sm">
               <caption className="sr-only">{title}</caption>

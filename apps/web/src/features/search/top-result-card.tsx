@@ -6,6 +6,8 @@ import { PlayCollectionButton } from '@/components/player/play-collection-button
 import type { ImageSet, Track } from '@/lib/api/catalog';
 import type { SearchResults, TopResult } from '@/lib/api/search';
 import { SEARCH_SOURCE } from './source';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface CardContent {
   href: string;
@@ -16,7 +18,7 @@ interface CardContent {
   round: boolean;
 }
 
-function describe(top: TopResult, results: SearchResults): CardContent | null {
+function describe(top: TopResult, results: SearchResults, t: Dictionary): CardContent | null {
   switch (top.type) {
     case 'track': {
       const track = results.tracks.find((item) => item.id === top.id);
@@ -24,7 +26,7 @@ function describe(top: TopResult, results: SearchResults): CardContent | null {
         ? {
             href: `/albums/${track.album.id}`,
             title: track.title,
-            kind: 'Song',
+            kind: t.search.song,
             subtitle: track.artist.name,
             image: track.album.cover,
             round: false,
@@ -37,7 +39,7 @@ function describe(top: TopResult, results: SearchResults): CardContent | null {
         ? {
             href: `/albums/${album.id}`,
             title: album.title,
-            kind: 'Album',
+            kind: t.catalog.album,
             subtitle: album.artist.name,
             image: album.cover,
             round: false,
@@ -50,7 +52,7 @@ function describe(top: TopResult, results: SearchResults): CardContent | null {
         ? {
             href: `/artists/${artist.id}`,
             title: artist.name,
-            kind: 'Artist',
+            kind: t.catalog.artist,
             subtitle: null,
             image: artist.image,
             round: true,
@@ -73,7 +75,8 @@ export function TopResultCard({
   results: SearchResults;
   queue: Track[];
 }) {
-  const content = describe(top, results);
+  const t = useT();
+  const content = describe(top, results, t);
   if (!content) {
     return null;
   }

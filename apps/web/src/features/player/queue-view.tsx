@@ -36,6 +36,7 @@ import {
   selectUpcoming,
   usePlayerStore,
 } from '@/stores/player.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface QueueEntry {
   /** Stable across reorders, unique even if a track appears twice. */
@@ -59,6 +60,7 @@ function entriesOf(state: QueueSlice): QueueEntry[] {
 }
 
 export function QueueView() {
+  const t = useT();
   const current = usePlayerStore(selectCurrentTrack);
   const tracks = usePlayerStore((state) => state.tracks);
   const order = usePlayerStore((state) => state.order);
@@ -73,7 +75,7 @@ export function QueueView() {
   );
 
   const titleOf = (id: string | number) =>
-    upcoming.find((entry) => entry.id === id)?.track.title ?? 'track';
+    upcoming.find((entry) => entry.id === id)?.track.title ?? t.dnd.fallbackTitle;
   const placeOf = (id: string | number) => upcoming.findIndex((entry) => entry.id === id) + 1;
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -86,27 +88,27 @@ export function QueueView() {
 
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
-      <h1 className="text-3xl font-bold tracking-tight">Queue</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{t.queue.title}</h1>
 
       {!current ? (
         <EmptyState
           icon={ListMusic}
-          title="Your queue is empty"
-          description="Play an album or a track and what comes next shows up here."
+          title={t.queue.emptyTitle}
+          description={t.queue.emptyDescription}
         >
           <Button asChild variant="secondary">
-            <Link href="/">Browse music</Link>
+            <Link href="/">{t.common.browseMusic}</Link>
           </Button>
         </EmptyState>
       ) : (
         <>
-          <Section id="now-playing" title="Now playing">
-            <ol aria-label="Now playing">
+          <Section id="now-playing" title={t.player.nowPlaying}>
+            <ol aria-label={t.player.nowPlaying}>
               <QueueRow track={current} current />
             </ol>
           </Section>
 
-          <Section id="next-up" title="Next up">
+          <Section id="next-up" title={t.queue.nextUp}>
             {upcoming.length > 0 ? (
               <DndContext
                 sensors={sensors}
@@ -114,21 +116,20 @@ export function QueueView() {
                 onDragEnd={onDragEnd}
                 accessibility={{
                   screenReaderInstructions: {
-                    draggable:
-                      'To reorder, press Space or Enter on the handle, move with the arrow keys, then press Space or Enter again to drop, or Escape to cancel.',
+                    draggable: t.dnd.instructions,
                   },
                   announcements: {
                     onDragStart: ({ active }) =>
-                      `Picked up ${titleOf(active.id)}, position ${placeOf(active.id)} of ${upcoming.length}.`,
+                      t.dnd.pickedUp(titleOf(active.id), placeOf(active.id), upcoming.length),
                     onDragOver: ({ active, over }) =>
                       over
-                        ? `${titleOf(active.id)} moved to position ${placeOf(over.id)}.`
-                        : `${titleOf(active.id)} is outside the list.`,
+                        ? t.dnd.movedTo(titleOf(active.id), placeOf(over.id))
+                        : t.dnd.outside(titleOf(active.id)),
                     onDragEnd: ({ active, over }) =>
                       over
-                        ? `${titleOf(active.id)} dropped at position ${placeOf(over.id)}.`
-                        : `${titleOf(active.id)} dropped.`,
-                    onDragCancel: ({ active }) => `Reordering ${titleOf(active.id)} cancelled.`,
+                        ? t.dnd.droppedAt(titleOf(active.id), placeOf(over.id))
+                        : t.dnd.dropped(titleOf(active.id)),
+                    onDragCancel: ({ active }) => t.dnd.cancelled(titleOf(active.id)),
                   },
                 }}
               >
@@ -136,7 +137,7 @@ export function QueueView() {
                   items={upcoming.map((entry) => entry.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <ol aria-label="Next up" className="flex flex-col">
+                  <ol aria-label={t.queue.nextUp} className="flex flex-col">
                     {upcoming.map((entry) => (
                       <SortableQueueRow
                         key={entry.id}
@@ -148,7 +149,7 @@ export function QueueView() {
                 </SortableContext>
               </DndContext>
             ) : (
-              <p className="text-muted-foreground text-sm">Nothing else is queued.</p>
+              <p className="text-muted-foreground text-sm">{t.queue.nothingQueued}</p>
             )}
           </Section>
         </>
@@ -167,6 +168,7 @@ const REORDER_TRANSITION = {
 };
 
 function SortableQueueRow({ entry, onPlay }: { entry: QueueEntry; onPlay: () => void }) {
+  const t = useT();
   const reduceMotion = useReducedMotion();
   const {
     attributes,
@@ -196,7 +198,7 @@ function SortableQueueRow({ entry, onPlay }: { entry: QueueEntry; onPlay: () => 
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`Reorder ${entry.track.title}`}
+          aria-label={t.dnd.reorder(entry.track.title)}
           className="text-muted-foreground hover:text-foreground cursor-grab touch-none active:cursor-grabbing"
           {...attributes}
           {...listeners}
@@ -225,6 +227,7 @@ function QueueRow({
   onPlay?: () => void;
   handle?: ReactNode;
 }) {
+  const t = useT();
   return (
     <li
       ref={ref}
@@ -249,7 +252,7 @@ function QueueRow({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`Play ${track.title}`}
+          aria-label={t.player.playItem(track.title)}
           onClick={onPlay}
           className="text-muted-foreground hover:text-foreground"
         >
@@ -260,7 +263,7 @@ function QueueRow({
       )}
       <span className="text-muted-foreground min-w-[5ch] text-right font-mono text-sm tabular-nums">
         <span aria-hidden="true">{formatDuration(track.durationMs)}</span>
-        <span className="sr-only">{describeDuration(track.durationMs)}</span>
+        <span className="sr-only">{describeDuration(track.durationMs, t)}</span>
       </span>
     </li>
   );

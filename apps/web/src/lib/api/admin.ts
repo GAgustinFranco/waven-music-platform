@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { api, API_BASE_URL, refreshAccessToken } from './client';
 import { ApiError, toApiError } from './queries';
 import type { components, operations } from './schema';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 type Schemas = components['schemas'];
 export type AdminUser = Schemas['UserDto'];
@@ -142,8 +143,6 @@ interface UploadRule {
   extensions: readonly string[];
   /** For the file picker; the API still checks the magic bytes. */
   accept: string;
-  /** For example, "JPG, PNG or WebP". */
-  types: string;
 }
 
 /** Business rule 10, mirrored on the client to fail fast before uploading. */
@@ -152,54 +151,58 @@ export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
     maxBytes: 5 * 1024 * 1024,
     extensions: ['.jpg', '.jpeg', '.png', '.webp'],
     accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
-    types: 'JPG, PNG or WebP',
   },
   audio: {
     maxBytes: 100 * 1024 * 1024,
     extensions: ['.mp3', '.flac', '.wav', '.ogg'],
     accept: 'audio/mpeg,audio/flac,audio/wav,audio/ogg,.mp3,.flac,.wav,.ogg',
-    types: 'MP3, FLAC, WAV or OGG',
   },
 };
 
 export const megabytes = (bytes: number) => Math.round(bytes / 1024 / 1024);
 
 /** Hint shown under a file field, for example "JPG, PNG or WebP up to 5 MB". */
-export const uploadHint = (kind: UploadKind) =>
-  `${UPLOAD_RULES[kind].types} up to ${megabytes(UPLOAD_RULES[kind].maxBytes)} MB`;
+export const uploadHint = (kind: UploadKind, t: Dictionary) =>
+  t.admin.upload.hint(t.admin.upload.types[kind], megabytes(UPLOAD_RULES[kind].maxBytes));
 
 /** `null` when the file may be uploaded, otherwise the reason it may not. */
-export function validateUpload(file: { name: string; size: number }, kind: UploadKind) {
+export function validateUpload(
+  file: { name: string; size: number },
+  kind: UploadKind,
+  t: Dictionary,
+) {
   const rule = UPLOAD_RULES[kind];
+  const copy = t.admin.upload;
   const name = file.name.toLowerCase();
   if (!rule.extensions.some((extension) => name.endsWith(extension))) {
-    return `Choose a ${rule.types} file.`;
+    return copy.wrongType(copy.types[kind]);
   }
   if (file.size > rule.maxBytes) {
-    return `The file is larger than ${megabytes(rule.maxBytes)} MB.`;
+    return copy.tooLarge(megabytes(rule.maxBytes));
   }
   if (file.size === 0) {
-    return 'The file is empty.';
+    return copy.empty;
   }
   return null;
 }
 
 /** Readable message for an upload error code from the API. */
-export function uploadErrorMessage(error: unknown): string {
+export function uploadErrorMessage(error: unknown, t: Dictionary): string {
+  const copy = t.admin.upload;
   if (!(error instanceof ApiError)) {
-    return 'The upload failed. Try again.';
+    return copy.failed;
   }
   switch (error.statusCode) {
     case 413:
-      return 'The file is too large.';
+      return copy.serverTooLarge;
     case 415:
-      return 'That file type is not supported.';
+      return copy.unsupported;
     case 409:
-      return 'This track is still processing. Wait for it to finish.';
+      return copy.processing;
     case 0:
-      return 'The connection was lost during the upload.';
+      return copy.connectionLost;
     default:
-      return error.message || 'The upload failed. Try again.';
+      return copy.failed;
   }
 }
 

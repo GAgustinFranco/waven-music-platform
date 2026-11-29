@@ -18,10 +18,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { logout } from '@/lib/api/client';
 import { initialsOf } from '@/lib/format';
+import { useT } from '@/lib/i18n/i18n-provider';
 import { meQuery } from '@/lib/api/queries';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function UserMenu() {
+  const t = useT();
   const status = useAuthStore((state) => state.status);
   const { data: me } = useQuery({ ...meQuery(), enabled: status === 'authenticated' });
   const queryClient = useQueryClient();
@@ -33,7 +35,7 @@ export function UserMenu() {
     return null;
   }
   if (!me) {
-    return <Skeleton className="size-8 rounded-full" aria-label="Loading your account" />;
+    return <Skeleton className="size-8 rounded-full" aria-label={t.userMenu.loading} />;
   }
 
   async function signOut() {
@@ -54,7 +56,7 @@ export function UserMenu() {
             variant="ghost"
             size="icon"
             className="hover:ring-brand/60 data-[state=open]:ring-brand rounded-full ring-2 ring-transparent hover:scale-105"
-            aria-label="Account menu"
+            aria-label={t.userMenu.label}
           >
             <Avatar>
               {me.avatarUrl ? (
@@ -69,27 +71,27 @@ export function UserMenu() {
             <span className="text-foreground truncate font-medium">{me.displayName}</span>
             <span className="text-muted-foreground truncate text-xs font-normal">{me.email}</span>
             <span className="text-muted-foreground text-xs font-normal">
-              {premium ? 'Premium plan' : 'Free plan'}
+              {premium ? t.userMenu.premiumPlan : t.userMenu.freePlan}
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link href="/profile">
               <UserRound aria-hidden="true" />
-              Profile and plan
+              {t.userMenu.profile}
             </Link>
           </DropdownMenuItem>
           {me.role === 'admin' ? (
             <DropdownMenuItem asChild>
               <Link href="/admin">
                 <ShieldCheck aria-hidden="true" />
-                Admin panel
+                {t.userMenu.admin}
               </Link>
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem disabled={signingOut} onSelect={() => void signOut()}>
             <LogOut aria-hidden="true" />
-            Sign out
+            {t.userMenu.signOut}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

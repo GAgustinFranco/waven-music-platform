@@ -13,6 +13,7 @@ import { describeDuration, formatDuration } from '@/lib/format';
 import { selectCurrentTrack, usePlayerStore } from '@/stores/player.store';
 import { CoverImage } from './cover-image';
 import { PlayingBars } from './playing-bars';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface TrackRowProps {
   track: Track;
@@ -59,6 +60,7 @@ export function TrackRow({
   className,
   dragging = false,
 }: TrackRowProps) {
+  const t = useT();
   const isCurrent = usePlayerStore((state) => selectCurrentTrack(state)?.id === track.id);
   const isPlaying = usePlayerStore((state) => state.isPlaying) && isCurrent;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -118,7 +120,9 @@ export function TrackRow({
           >
             {track.title}
           </p>
-          {unavailable ? <p className="text-muted-foreground text-xs">Unavailable</p> : null}
+          {unavailable ? (
+            <p className="text-muted-foreground text-xs">{t.track.unavailable}</p>
+          ) : null}
           {showArtist && !unavailable ? (
             <PrefetchLink
               href={`/artists/${track.artist.id}`}
@@ -150,7 +154,7 @@ export function TrackRow({
       <div className="flex items-center gap-1">
         <span className="text-muted-foreground min-w-[5ch] text-right font-mono text-sm tabular-nums">
           <span aria-hidden="true">{formatDuration(track.durationMs)}</span>
-          <span className="sr-only">{describeDuration(track.durationMs)}</span>
+          <span className="sr-only">{describeDuration(track.durationMs, t)}</span>
         </span>
         {handle}
       </div>
@@ -169,6 +173,7 @@ function TrackPlayButton({
   isPlaying: boolean;
   onPlay: () => void;
 }) {
+  const t = useT();
   const togglePlay = usePlayerStore((state) => state.togglePlay);
   const Icon = isPlaying ? Pause : Play;
   return (
@@ -177,7 +182,7 @@ function TrackPlayButton({
       variant="ghost"
       size="icon"
       data-play=""
-      aria-label={`${isPlaying ? 'Pause' : 'Play'} ${title}`}
+      aria-label={isPlaying ? t.player.pauseItem(title) : t.player.playItem(title)}
       onClick={isCurrent ? togglePlay : onPlay}
       className="absolute inset-y-0 right-0 my-auto opacity-0 group-hover/row:opacity-100 hover:bg-transparent focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
     >
@@ -188,6 +193,7 @@ function TrackPlayButton({
 
 /** License and attribution, which Creative Commons tracks must show (SPEC §7). */
 function TrackDetails({ track }: { track: Track }) {
+  const t = useT();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -195,7 +201,7 @@ function TrackDetails({ track }: { track: Track }) {
           variant="ghost"
           size="icon"
           className="text-muted-foreground hover:text-foreground"
-          aria-label={`Details for ${track.title}`}
+          aria-label={t.track.details(track.title)}
         >
           <Info aria-hidden="true" />
         </Button>
@@ -203,12 +209,12 @@ function TrackDetails({ track }: { track: Track }) {
       <PopoverContent align="end" className="flex flex-col gap-3">
         <p className="font-medium">{track.title}</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-muted-foreground">Artist</dt>
+          <dt className="text-muted-foreground">{t.track.artist}</dt>
           <dd>{track.artist.name}</dd>
-          <dt className="text-muted-foreground">Album</dt>
+          <dt className="text-muted-foreground">{t.track.album}</dt>
           <dd>{track.album.title}</dd>
-          <dt className="text-muted-foreground">License</dt>
-          <dd>{track.license ?? 'Not specified'}</dd>
+          <dt className="text-muted-foreground">{t.track.license}</dt>
+          <dd>{track.license ?? t.track.notSpecified}</dd>
         </dl>
         {track.attributionUrl ? (
           <a
@@ -217,9 +223,9 @@ function TrackDetails({ track }: { track: Track }) {
             rel="noopener noreferrer"
             className="text-brand hover:text-brand-hover inline-flex items-center gap-1 self-start rounded-sm underline-offset-4 hover:underline"
           >
-            View attribution
+            {t.track.viewAttribution}
             <ExternalLink aria-hidden="true" className="size-3.5" />
-            <span className="sr-only">(opens in a new tab)</span>
+            <span className="sr-only">{t.common.newTab}</span>
           </a>
         ) : null}
       </PopoverContent>

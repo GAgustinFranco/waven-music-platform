@@ -76,9 +76,9 @@ describe('heroDesignForVisit', () => {
 
 describe('greeting', () => {
   it('follows the time of day', () => {
-    expect(greeting(8)).toBe('Good morning');
-    expect(greeting(15)).toBe('Good afternoon');
-    expect(greeting(21)).toBe('Good evening');
-    expect(greeting(2)).toBe('Good evening');
+    expect(greeting(8)).toBe('morning');
+    expect(greeting(15)).toBe('afternoon');
+    expect(greeting(21)).toBe('evening');
+    expect(greeting(2)).toBe('evening');
   });
 });

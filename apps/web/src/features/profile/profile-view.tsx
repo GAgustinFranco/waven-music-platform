@@ -20,6 +20,8 @@ import { formatMonthYear, initialsOf } from '@/lib/format';
 import { staggerDelay } from '@/lib/motion';
 import { DISPLAY_NAME_MAX, describePlan, planName, validateDisplayName } from './plan';
 import { useUpdateMe } from './use-update-me';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
+import { LanguageCard } from './language-card';
 
 const FIELD =
   'bg-surface-2 border-input text-foreground placeholder:text-muted-foreground w-full rounded-md border px-3 py-2 text-sm';
@@ -28,6 +30,8 @@ const CARD =
 
 /** Profile and plan (US-02): edit the display name and see the plan and its limits. */
 export function ProfileView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useSessionReady();
   const me = useQuery({ ...meQuery(), enabled: ready });
   const playlists = useQuery({ ...myPlaylistsQuery(), enabled: ready });
@@ -40,7 +44,7 @@ export function ProfileView() {
       <div className="px-gutter lg:px-gutter-lg pt-20">
         <ErrorState
           as="h1"
-          title="We couldn't load your profile"
+          title={t.profile.loadError}
           onRetry={() => void me.refetch()}
           retrying={me.isFetching}
         />
@@ -49,7 +53,7 @@ export function ProfileView() {
   }
 
   const user = me.data;
-  const memberSince = formatMonthYear(user.createdAt);
+  const memberSince = formatMonthYear(user.createdAt, locale);
 
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
@@ -61,11 +65,11 @@ export function ProfileView() {
           <AvatarFallback>{initialsOf(user.displayName)}</AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-muted-foreground text-sm font-medium">Profile</p>
+          <p className="text-muted-foreground text-sm font-medium">{t.profile.title}</p>
           <h1 className="truncate text-3xl font-bold tracking-tight">{user.displayName}</h1>
           <p className="text-muted-foreground truncate text-sm">
             {user.email}
-            {memberSince ? <> · Member since {memberSince}</> : null}
+            {memberSince ? <> · {t.profile.memberSince(memberSince)}</> : null}
           </p>
         </div>
       </header>
@@ -83,6 +87,9 @@ export function ProfileView() {
         </Rise>
         <Rise index={4}>
           <AppearanceCard me={user} />
+        </Rise>
+        <Rise index={5}>
+          <LanguageCard />
         </Rise>
       </div>
     </div>
@@ -102,11 +109,12 @@ function Rise({ index, children }: { index: number; children: ReactNode }) {
 }
 
 function DisplayNameForm({ me }: { me: Me }) {
+  const t = useT();
   const id = useId();
   const [name, setName] = useState(me.displayName);
   const [touched, setTouched] = useState(false);
   const update = useUpdateMe();
-  const error = validateDisplayName(name);
+  const error = validateDisplayName(name, t);
   const unchanged = name.trim() === me.displayName;
   const showError = touched && error !== null;
 
@@ -119,8 +127,8 @@ function DisplayNameForm({ me }: { me: Me }) {
     update.mutate(
       { displayName: name.trim() },
       {
-        onSuccess: () => toast.success('Profile saved'),
-        onError: () => toast.error("Couldn't save your profile. Try again."),
+        onSuccess: () => toast.success(t.profile.saved),
+        onError: () => toast.error(t.profile.saveError),
       },
     );
   };
@@ -128,12 +136,12 @@ function DisplayNameForm({ me }: { me: Me }) {
   return (
     <section aria-labelledby={`${id}-title`} className={CARD}>
       <h2 id={`${id}-title`} className="text-xl font-semibold">
-        Display name
+        {t.profile.displayName}
       </h2>
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
-            Name shown in Waven
+            {t.profile.nameLabel}
           </label>
           <input
             id={`${id}-name`}
@@ -154,7 +162,7 @@ function DisplayNameForm({ me }: { me: Me }) {
               showError ? 'text-danger min-h-5 text-sm' : 'text-muted-foreground min-h-5 text-sm'
             }
           >
-            {showError ? error : `Up to ${DISPLAY_NAME_MAX} characters.`}
+            {showError ? error : t.profile.nameHint(DISPLAY_NAME_MAX)}
           </p>
         </div>
         <div className="flex gap-2">
@@ -163,7 +171,7 @@ function DisplayNameForm({ me }: { me: Me }) {
             disabled={unchanged || update.isPending}
             className="bg-brand text-primary-foreground hover:bg-brand-hover"
           >
-            {update.isPending ? 'Saving…' : 'Save'}
+            {update.isPending ? t.common.saving : t.common.save}
           </Button>
           {unchanged ? null : (
             <Button
@@ -174,7 +182,7 @@ function DisplayNameForm({ me }: { me: Me }) {
                 setTouched(false);
               }}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
           )}
         </div>
@@ -184,15 +192,16 @@ function DisplayNameForm({ me }: { me: Me }) {
 }
 
 function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null }) {
+  const t = useT();
   const id = useId();
-  const { playlists, themes, atLimit } = describePlan(me.limits, playlistCount);
+  const { playlists, themes, atLimit } = describePlan(me.limits, playlistCount, t);
   const premium = me.plan === 'premium';
 
   return (
     <section aria-labelledby={`${id}-title`} className={CARD}>
       <div className="flex items-center justify-between gap-3">
         <h2 id={`${id}-title`} className="text-xl font-semibold">
-          Your plan
+          {t.profile.yourPlan}
         </h2>
         <span
           className={
@@ -222,7 +231,7 @@ function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null 
             className="bg-surface-2 h-1.5 overflow-hidden rounded-full"
             aria-hidden={playlists.ratio === null ? true : undefined}
             role={playlists.ratio === null ? undefined : 'meter'}
-            aria-label={playlists.ratio === null ? undefined : 'Playlists used'}
+            aria-label={playlists.ratio === null ? undefined : t.profile.playlistsUsed}
             aria-valuemin={playlists.ratio === null ? undefined : 0}
             aria-valuemax={playlists.ratio === null ? undefined : (me.limits.maxPlaylists ?? 0)}
             aria-valuenow={playlists.ratio === null ? undefined : (playlistCount ?? 0)}
@@ -239,7 +248,7 @@ function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null 
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="flex items-center gap-2 font-medium">
             <Palette aria-hidden="true" className="text-muted-foreground size-4" />
-            Themes
+            {t.profile.themes}
           </dt>
           <dd className="text-muted-foreground">{themes}</dd>
         </div>
@@ -247,18 +256,14 @@ function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null 
 
       {premium ? null : (
         <div className="bg-surface-2 mt-auto flex flex-col gap-3 rounded-md p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            {atLimit
-              ? 'You’ve used all your playlists. Premium removes the limit.'
-              : 'Unlimited playlists and theme switching with Premium.'}
-          </p>
+          <p className="text-sm">{atLimit ? t.profile.atLimit : t.profile.upsell}</p>
           <Button
             asChild
             className="bg-brand text-primary-foreground hover:bg-brand-hover shrink-0"
           >
             <Link href="/premium">
               <Gem aria-hidden="true" />
-              See Premium
+              {t.library.seePremium}
             </Link>
           </Button>
         </div>
@@ -269,9 +274,10 @@ function PlanCard({ me, playlistCount }: { me: Me; playlistCount: number | null 
 
 /** Same boxes as the loaded page, so swapping it in does not shift the layout. */
 function ProfileSkeleton() {
+  const t = useT();
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20" aria-busy="true">
-      <LoadingStatus label="Loading your profile" />
+      <LoadingStatus label={t.profile.loading} />
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <Skeleton shimmer className="size-24 rounded-full" />
         <div className="flex flex-col gap-2">

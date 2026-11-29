@@ -26,6 +26,7 @@ import {
 import { ApiError } from '@/lib/api/queries';
 import { listenToLibraryChanges } from './library-sync';
 import { useCreatePlaylist } from './mutations';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface CreateOptions {
   /** Tracks for the new playlist ("Add to playlist → New playlist"). */
@@ -55,6 +56,7 @@ export function useLibrary(): LibraryContextValue {
  * US-16) and refetching what other tabs changed. Confirmations are toasts.
  */
 export function LibraryProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const router = useRouter();
   const create = useCreatePlaylist();
@@ -69,7 +71,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         { trackIds },
         {
           onSuccess: (playlist) => {
-            toast.success(`Created ${playlist.name}`);
+            toast.success(t.library.created(playlist.name));
             if (navigate) {
               router.push(`/playlists/${playlist.id}`);
             }
@@ -78,13 +80,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             if (error instanceof ApiError && error.code === 'PLAN_LIMIT_REACHED') {
               setLimitReached(true);
             } else {
-              toast.error("Couldn't create the playlist. Try again.");
+              toast.error(t.library.createError);
             }
           },
         },
       );
     },
-    [mutate, router],
+    [mutate, router, t],
   );
 
   const value = useMemo(
@@ -107,22 +109,20 @@ function UpgradeDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <Gem aria-hidden="true" className="text-brand size-8" />
-        <DialogTitle>You&apos;ve reached 5 playlists</DialogTitle>
-        <DialogDescription>
-          The Free plan includes up to 5 playlists. Upgrade to Premium for unlimited playlists and
-          theme switching, or delete a playlist to make room.
-        </DialogDescription>
+        <DialogTitle>{t.library.limitTitle}</DialogTitle>
+        <DialogDescription>{t.library.limitDescription}</DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="ghost">Not now</Button>
+            <Button variant="ghost">{t.common.notNow}</Button>
           </DialogClose>
           <Button asChild className="bg-brand text-primary-foreground hover:bg-brand-hover">
             <Link href="/premium" onClick={() => onOpenChange(false)}>
-              See Premium
+              {t.library.seePremium}
             </Link>
           </Button>
         </DialogFooter>

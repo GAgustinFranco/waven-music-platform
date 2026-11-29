@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { cn } from 'cn';
+import { useT } from '@/lib/i18n/i18n-provider';
 import { isActive, NAV_ITEMS } from './nav-items';
 
 /** Mobile (< 768 px) 4-item navigation. The mini player sits above it. */
@@ -20,8 +21,9 @@ function ActiveBottomNav() {
 }
 
 function BottomNavLinks({ pathname }: { pathname: string | null }) {
+  const t = useT();
   return (
-    <nav aria-label="Main" className="bg-surface border-border border-t md:hidden">
+    <nav aria-label={t.nav.main} className="bg-surface border-border border-t md:hidden">
       <ul className="h-bottom-nav grid grid-cols-4">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname !== null && isActive(pathname, href);
@@ -44,7 +46,7 @@ function BottomNavLinks({ pathname }: { pathname: string | null }) {
                     active ? 'text-brand' : 'group-hover:text-brand',
                   )}
                 />
-                {label}
+                {t.nav[label]}
               </Link>
             </li>
           );

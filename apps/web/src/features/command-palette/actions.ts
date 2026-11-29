@@ -11,8 +11,20 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+export type PaletteActionId =
+  | 'home'
+  | 'search'
+  | 'library'
+  | 'favorites'
+  | 'history'
+  | 'queue'
+  | 'profile'
+  | 'premium'
+  | 'admin';
+
 export interface PaletteAction {
-  id: string;
+  id: PaletteActionId;
+  /** English; the palette shows the translated label and still matches this one. */
   label: string;
   href: string;
   icon: LucideIcon;

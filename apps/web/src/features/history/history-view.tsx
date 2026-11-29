@@ -16,11 +16,14 @@ import { historyQuery } from '@/lib/api/history';
 import { staggerDelay } from '@/lib/motion';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { groupByDay } from './group-by-day';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 
 const SOURCE: PlaySource = { context: 'other', id: null };
 
 /** Every play, newest first, grouped by day (US-13). One row per play. */
 export function HistoryView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useSessionReady();
   const query = useInfiniteQuery({ ...historyQuery(), enabled: ready });
   const playQueue = usePlayerStore((state) => state.playQueue);
@@ -28,7 +31,7 @@ export function HistoryView() {
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
   );
-  const groups = useMemo(() => groupByDay(entries), [entries]);
+  const groups = useMemo(() => groupByDay(entries, t, locale), [entries, t, locale]);
   const liked = useLikedSet(entries.map((entry) => entry.track.id));
   // The queue replays the history as listed, skipping unavailable tracks.
   const { tracks, queueIndex } = useMemo(() => {
@@ -46,16 +49,16 @@ export function HistoryView() {
   const header = (
     <div className="flex flex-wrap items-center gap-4">
       {tracks.length > 0 ? (
-        <PlayCollectionButton tracks={tracks} source={SOURCE} label="your listening history" />
+        <PlayCollectionButton tracks={tracks} source={SOURCE} label={t.history.playLabel} />
       ) : null}
-      <h1 className="text-3xl font-bold tracking-tight">Listening history</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{t.history.title}</h1>
     </div>
   );
 
   if (query.isPending) {
     return (
       <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
-        <LoadingStatus label="Loading your listening history" />
+        <LoadingStatus label={t.history.loading} />
         {header}
         <TrackListSkeleton count={8} shimmer />
       </div>
@@ -114,18 +117,18 @@ export function HistoryView() {
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? 'Loading…' : 'Show more'}
+              {query.isFetchingNextPage ? t.common.loading : t.common.showMore}
             </Button>
           ) : null}
         </>
       ) : (
         <EmptyState
           icon={History}
-          title="Nothing played yet"
-          description="Every track you listen to for 30 seconds or more shows up here."
+          title={t.history.emptyTitle}
+          description={t.history.emptyDescription}
         >
           <Button asChild variant="secondary">
-            <Link href="/search">Find something to play</Link>
+            <Link href="/search">{t.history.findSomething}</Link>
           </Button>
         </EmptyState>
       )}

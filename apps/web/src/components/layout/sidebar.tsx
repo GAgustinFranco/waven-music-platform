@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { cn } from 'cn';
 import { SidebarLibrary } from '@/features/library/sidebar-library';
+import { useT } from '@/lib/i18n/i18n-provider';
 import { isActive, NAV_ITEMS } from './nav-items';
 
 /**
@@ -13,10 +14,11 @@ import { isActive, NAV_ITEMS } from './nav-items';
  * icons, with the label kept as the accessible name and a tooltip.
  */
 export function Sidebar() {
+  const t = useT();
   return (
     <aside
       className="bg-surface hidden min-h-0 flex-col gap-6 p-3 md:flex lg:p-4"
-      aria-label="Sidebar"
+      aria-label={t.nav.sidebar}
     >
       <Link
         href="/"
@@ -46,8 +48,9 @@ function ActiveSidebarLibrary() {
 }
 
 function SidebarNav({ pathname }: { pathname: string | null }) {
+  const t = useT();
   return (
-    <nav aria-label="Main">
+    <nav aria-label={t.nav.main}>
       <ul className="flex flex-col gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname !== null && isActive(pathname, href);
@@ -55,7 +58,7 @@ function SidebarNav({ pathname }: { pathname: string | null }) {
             <li key={href}>
               <Link
                 href={href}
-                title={label}
+                title={t.nav[label]}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'ease-standard flex items-center gap-4 rounded-md px-3 py-2.5 text-base font-medium transition-colors duration-150 max-lg:justify-center',
@@ -72,7 +75,7 @@ function SidebarNav({ pathname }: { pathname: string | null }) {
                     active ? 'text-brand' : 'group-hover:text-brand',
                   )}
                 />
-                <span className="max-lg:sr-only">{label}</span>
+                <span className="max-lg:sr-only">{t.nav[label]}</span>
               </Link>
             </li>
           );

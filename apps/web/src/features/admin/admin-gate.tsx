@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { meQuery } from '@/lib/api/queries';
 import { useAuthStore } from '@/stores/auth.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const AdminAccess = createContext(false);
 
@@ -22,6 +23,7 @@ export const useAdminReady = () => useContext(AdminAccess);
  * they fetch nothing until `useAdminReady()` is true.
  */
 export function AdminGate({ children }: { children: ReactNode }) {
+  const t = useT();
   const ready = useSessionReady();
   const status = useAuthStore((state) => state.status);
   const retry = useAuthStore((state) => state.retry);
@@ -38,12 +40,12 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   let fallback: ReactNode = null;
   if (status === 'unreachable') {
-    fallback = <ErrorState as="h1" title="We can't reach Waven right now" onRetry={retry} />;
+    fallback = <ErrorState as="h1" title={t.auth.unreachableTitle} onRetry={retry} />;
   } else if (me.isError) {
     fallback = (
       <ErrorState
         as="h1"
-        title="We couldn't check your access"
+        title={t.admin.accessError}
         onRetry={() => void me.refetch()}
         retrying={me.isFetching}
       />
@@ -51,7 +53,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   } else if (!isAdmin) {
     fallback = (
       <div className="flex flex-col gap-4">
-        <LoadingStatus label={denied ? 'Redirecting' : 'Checking access'} />
+        <LoadingStatus label={denied ? t.admin.redirecting : t.admin.checkingAccess} />
         <Skeleton className="h-9 w-48" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (

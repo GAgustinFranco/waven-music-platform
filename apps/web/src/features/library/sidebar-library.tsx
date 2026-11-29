@@ -10,14 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { myPlaylistsQuery } from '@/lib/api/library';
-import { pluralize } from '@/lib/format';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useLibrary } from './library-provider';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** "Your library" in the sidebar: Liked Songs, then the user's playlists. */
 export function SidebarLibrary({ pathname }: { pathname: string | null }) {
   // The sidebar hydrates after the session (and maybe these playlists) is already
   // in memory, so it first renders what the server sent: no playlists yet.
+  const t = useT();
   const hydrated = useHydrated();
   const ready = useSessionReady() && hydrated;
   const query = useQuery({ ...myPlaylistsQuery(), enabled: ready });
@@ -33,14 +34,14 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
           id="sidebar-library"
           className="text-muted-foreground text-sm font-semibold max-lg:sr-only"
         >
-          Your library
+          {t.library.title}
         </h2>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Create playlist"
-          title="Create playlist"
+          aria-label={t.library.createPlaylist}
+          title={t.library.createPlaylist}
           disabled={creating}
           onClick={() => createPlaylist()}
           className="text-muted-foreground hover:text-foreground"
@@ -53,8 +54,8 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
         <SidebarItem
           href="/favorites"
           active={pathname === '/favorites'}
-          title="Liked Songs"
-          subtitle="Playlist"
+          title={t.library.likedSongs}
+          subtitle={t.library.playlist}
           cover={<LikedSongsCover className="size-10 shrink-0" />}
         />
         {isPending && ready
@@ -67,7 +68,7 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
           : null}
         {isError ? (
           <li className="text-muted-foreground px-3 py-2 text-sm max-lg:sr-only">
-            Couldn&apos;t load your playlists.
+            {t.library.loadError}
           </li>
         ) : null}
         {data?.items.map((playlist) => (
@@ -76,7 +77,7 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
             href={`/playlists/${playlist.id}`}
             active={pathname === `/playlists/${playlist.id}`}
             title={playlist.name}
-            subtitle={`Playlist · ${pluralize(playlist.trackCount, 'track')}`}
+            subtitle={`${t.library.playlist} · ${t.count.tracks(playlist.trackCount)}`}
             cover={
               <PlaylistCover covers={playlist.covers} sizes="40px" className="size-10 shrink-0" />
             }

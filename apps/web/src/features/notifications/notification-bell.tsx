@@ -20,6 +20,7 @@ import {
 import { meQuery } from '@/lib/api/queries';
 import { cn } from 'cn';
 import { describeNotification, describeReminder, formatRelativeTime } from './notification-copy';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 
 const ICONS: Record<NotificationType, typeof Bell> = {
   welcome: PartyPopper,
@@ -32,6 +33,8 @@ const ICONS: Record<NotificationType, typeof Bell> = {
  * clicked, or all at once with "Mark all as read" (docs/SPEC.md, Assumptions).
  */
 export function NotificationBell() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useSessionReady();
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -54,8 +57,7 @@ export function NotificationBell() {
     return null;
   }
 
-  const label =
-    count > 0 ? `Notifications, ${count} need${count === 1 ? 's' : ''} attention` : 'Notifications';
+  const label = t.notifications.bellLabel(count);
 
   function openNotification(notification: AppNotification) {
     if (!notification.readAt) {
@@ -110,7 +112,7 @@ export function NotificationBell() {
       >
         <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
           <h2 id={headingId} className="text-sm font-semibold">
-            Notifications
+            {t.notifications.title}
           </h2>
           <Button
             variant="ghost"
@@ -124,32 +126,32 @@ export function NotificationBell() {
               }
             }}
           >
-            Mark all as read
+            {t.notifications.markAll}
           </Button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {query.isPending ? (
             <p role="status" className="text-muted-foreground px-4 py-6 text-center">
-              Loading notifications…
+              {t.notifications.loading}
             </p>
           ) : query.isError ? (
             <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
               <p role="alert" className="text-muted-foreground">
-                Notifications could not be loaded.
+                {t.notifications.loadError}
               </p>
               <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                Try again
+                {t.common.tryAgain}
               </Button>
             </div>
           ) : reminders.length === 0 && items.length === 0 ? (
             <p className="text-muted-foreground px-4 py-6 text-center">
-              You&apos;re all caught up.
+              {t.notifications.caughtUp}
             </p>
           ) : (
             <ul className="flex flex-col py-1">
               {reminders.map((reminder) => {
-                const copy = describeReminder(reminder, me?.email ?? null);
+                const copy = describeReminder(reminder, me?.email ?? null, t);
                 return (
                   <li key={reminder.type}>
                     <Row icon={MailWarning} title={copy.title} body={copy.body} highlighted />
@@ -157,14 +159,14 @@ export function NotificationBell() {
                 );
               })}
               {items.map((notification) => {
-                const copy = describeNotification(notification);
+                const copy = describeNotification(notification, t);
                 const { href } = copy;
                 const row = (
                   <Row
                     icon={ICONS[notification.type]}
                     title={copy.title}
                     body={copy.body}
-                    time={formatRelativeTime(notification.createdAt)}
+                    time={formatRelativeTime(notification.createdAt, t, locale)}
                     highlighted={!notification.readAt}
                   />
                 );
@@ -203,7 +205,7 @@ export function NotificationBell() {
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? 'Loading…' : 'Show older'}
+              {query.isFetchingNextPage ? t.common.loading : t.notifications.showOlder}
             </Button>
           </div>
         ) : null}
@@ -225,6 +227,7 @@ function Row({
   time?: string;
   highlighted: boolean;
 }): ReactNode {
+  const t = useT();
   return (
     <div className="flex gap-3 px-4 py-3">
       <span
@@ -241,7 +244,7 @@ function Row({
           <span className="truncate">{title}</span>
           {highlighted && time ? (
             <span className="bg-brand size-2 shrink-0 rounded-full">
-              <span className="sr-only">Unread</span>
+              <span className="sr-only">{t.notifications.unread}</span>
             </span>
           ) : null}
         </p>

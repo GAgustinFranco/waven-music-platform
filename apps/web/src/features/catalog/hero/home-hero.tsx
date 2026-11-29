@@ -16,6 +16,7 @@ import type { HeroDesignProps } from './hero-shared';
 import { HeroVinyl } from './hero-vinyl';
 import { HeroWall } from './hero-wall';
 import { greeting, type HeroDesign, heroDesignForVisit } from './rotation';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const DESIGNS: Record<HeroDesign, ComponentType<HeroDesignProps>> = {
   wall: HeroWall,
@@ -42,10 +43,12 @@ const greetingNow = () => greeting(new Date().getHours());
  * (Solid, Soft glow or Ambient), so the text always sits on the page color.
  */
 export function HomeHero({ picks, resume }: { picks: readonly HeroPick[]; resume: boolean }) {
+  const t = useT();
   const ready = useSessionReady();
   const { data: me } = useQuery({ ...meQuery(), enabled: ready });
   const firstName = me?.displayName.trim().split(/\s+/)[0];
-  const hello = useSyncExternalStore(noopSubscribe, greetingNow, () => 'Welcome back');
+  const part = useSyncExternalStore(noopSubscribe, greetingNow, () => 'welcome' as const);
+  const hello = t.home.greeting[part];
 
   return (
     <section aria-labelledby="home-hero-title" className="relative h-96 sm:h-92">
@@ -57,12 +60,10 @@ export function HomeHero({ picks, resume }: { picks: readonly HeroPick[]; resume
         >
           {firstName ? `${hello}, ${firstName}` : hello}
         </h1>
-        <p className="text-muted-foreground">
-          {resume ? 'Pick up where you left off.' : 'Fresh releases are waiting for you.'}
-        </p>
+        <p className="text-muted-foreground">{resume ? t.home.resume : t.home.fresh}</p>
         {picks.length > 0 ? (
           <ul
-            aria-label={resume ? 'Recently played albums' : 'New releases'}
+            aria-label={resume ? t.home.recentAlbums : t.home.newReleases}
             className="mt-3 flex flex-wrap gap-2"
           >
             {picks.map((pick) => (

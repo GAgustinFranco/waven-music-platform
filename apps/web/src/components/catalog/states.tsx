@@ -1,7 +1,10 @@
+'use client';
+
 import { CircleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyIllustration } from './empty-illustration';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 type HeadingLevel = 'h1' | 'h2' | 'h3';
 
@@ -42,22 +45,18 @@ interface ErrorStateProps {
   as?: HeadingLevel;
 }
 
-export function ErrorState({
-  title = 'Something went wrong',
-  onRetry,
-  retrying = false,
-  as = 'h2',
-}: ErrorStateProps) {
+export function ErrorState({ title, onRetry, retrying = false, as = 'h2' }: ErrorStateProps) {
+  const t = useT();
   return (
     <div role="alert">
       <EmptyState
         icon={CircleAlert}
-        title={title}
-        description="We couldn't load this right now. Check your connection and try again."
+        title={title ?? t.common.errorTitle}
+        description={t.common.errorDescription}
         as={as}
       >
         <Button variant="secondary" onClick={onRetry} disabled={retrying}>
-          {retrying ? 'Retrying…' : 'Try again'}
+          {retrying ? t.common.retrying : t.common.tryAgain}
         </Button>
       </EmptyState>
     </div>

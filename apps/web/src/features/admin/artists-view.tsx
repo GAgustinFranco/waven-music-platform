@@ -22,12 +22,15 @@ import {
   useTableState,
 } from './table';
 import { FileUpload } from './upload';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 
 const NAME_MAX = 200;
 const BIO_MAX = 5000;
 
 /** Artists (US-17): create, edit (with an image) and delete. */
 export function ArtistsView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useAdminReady();
   const table = useTableState();
   const artists = useQuery({
@@ -47,7 +50,7 @@ export function ArtistsView() {
 
   const columns: Column<AdminArtist>[] = [
     {
-      header: 'Artist',
+      header: t.catalog.artist,
       cell: (artist) => (
         <div className="flex min-w-0 items-center gap-3">
           <CoverImage
@@ -61,20 +64,24 @@ export function ArtistsView() {
       ),
     },
     {
-      header: 'Source',
+      header: t.admin.artists.source,
       cell: (artist) => <span className="capitalize">{artist.source}</span>,
       optional: true,
     },
-    { header: 'Created', cell: (artist) => formatDate(artist.createdAt), optional: true },
     {
-      header: 'Actions',
+      header: t.admin.created,
+      cell: (artist) => formatDate(artist.createdAt, locale),
+      optional: true,
+    },
+    {
+      header: t.admin.actions,
       className: 'w-24 text-right',
       cell: (artist) => (
         <div className="flex justify-end gap-1">
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Edit ${artist.name}`}
+            aria-label={t.admin.edit(artist.name)}
             onClick={() => setEditing(artist)}
           >
             <Pencil aria-hidden="true" />
@@ -82,7 +89,7 @@ export function ArtistsView() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Delete ${artist.name}`}
+            aria-label={t.admin.delete(artist.name)}
             onClick={() => setDeleting(artist)}
           >
             <Trash2 aria-hidden="true" />
@@ -95,18 +102,18 @@ export function ArtistsView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Artists"
-        description="Artists are listed publicly once they have a ready track."
+        title={t.admin.nav.artists}
+        description={t.admin.artists.description}
         actions={
           <Button className={PRIMARY_BUTTON} onClick={() => setEditing('new')}>
             <Plus aria-hidden="true" />
-            New artist
+            {t.admin.artists.new}
           </Button>
         }
       />
-      <SearchField value={table.search} onChange={table.setSearch} label="Search artists" />
+      <SearchField value={table.search} onChange={table.setSearch} label={t.admin.artists.search} />
       <DataTable
-        caption="Artists"
+        caption={t.admin.nav.artists}
         columns={columns}
         rows={artists.data?.items}
         rowKey={(artist) => artist.id}
@@ -114,10 +121,10 @@ export function ArtistsView() {
         stale={artists.isPlaceholderData}
         error={artists.isError}
         onRetry={() => void artists.refetch()}
-        empty={{ icon: MicVocal, title: 'No artists found', description: 'Create one to start.' }}
+        empty={{ icon: MicVocal, title: t.admin.artists.empty, description: t.admin.createOne }}
       />
       <Pagination
-        label="Artists"
+        label={t.admin.nav.artists}
         total={artists.data?.total}
         offset={table.offset}
         limit={table.limit}
@@ -127,8 +134,8 @@ export function ArtistsView() {
       <FormDialog
         open={editing !== null}
         onOpenChange={(open) => (open ? undefined : setEditing(null))}
-        title={editing === 'new' ? 'New artist' : 'Edit artist'}
-        description={editing === 'new' ? 'You can add an image after creating it.' : undefined}
+        title={editing === 'new' ? t.admin.artists.new : t.admin.artists.editTitle}
+        description={editing === 'new' ? t.admin.artists.imageLater : undefined}
       >
         {current ? (
           <ArtistForm
@@ -143,9 +150,9 @@ export function ArtistsView() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
-        title={`Delete ${deleting?.name ?? 'artist'}?`}
-        description="Artists with albums cannot be deleted. This cannot be undone."
-        confirmLabel="Delete artist"
+        title={t.admin.artists.deleteTitle(deleting?.name ?? null)}
+        description={t.admin.artists.deleteDescription}
+        confirmLabel={t.admin.artists.deleteConfirm}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
@@ -166,11 +173,12 @@ function ArtistForm({
   onSaved: (artist: AdminArtist) => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(artist?.name ?? '');
   const [bio, setBio] = useState(artist?.bio ?? '');
   const [submitted, setSubmitted] = useState(false);
   const save = useSaveArtist();
-  const nameError = name.trim() ? null : 'Enter a name.';
+  const nameError = name.trim() ? null : t.admin.nameRequired;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -182,14 +190,14 @@ function ArtistForm({
       { id: artist?.id, body: { name: name.trim(), bio: orNull(bio) } },
       {
         onSuccess: (saved) => {
-          toast.success(artist ? 'Artist saved' : 'Artist created');
+          toast.success(artist ? t.admin.artists.saved : t.admin.artists.created);
           if (artist) {
             onDone();
           } else {
             onSaved(saved);
           }
         },
-        onError: (error) => toast.error(errorMessage(error, "Couldn't save the artist.")),
+        onError: (error) => toast.error(errorMessage(error, t.admin.artists.saveError)),
       },
     );
   };
@@ -206,27 +214,33 @@ function ArtistForm({
           />
           <FileUpload
             target={{ kind: 'artist-image', id: artist.id }}
-            label="Upload image"
-            accessibleName={`Image of ${artist.name}`}
+            label={t.admin.uploadImage}
+            accessibleName={t.admin.imageOf(artist.name)}
           />
         </div>
       ) : null}
       <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
         <TextField
-          label="Name"
+          label={t.library.name}
           value={name}
           onChange={setName}
           maxLength={NAME_MAX}
           required
           error={submitted ? nameError : null}
         />
-        <TextField label="Bio" value={bio} onChange={setBio} maxLength={BIO_MAX} multiline />
+        <TextField
+          label={t.admin.artists.bio}
+          value={bio}
+          onChange={setBio}
+          maxLength={BIO_MAX}
+          multiline
+        />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onDone}>
-            {artist ? 'Close' : 'Cancel'}
+            {artist ? t.common.close : t.common.cancel}
           </Button>
           <Button type="submit" disabled={save.isPending} className={PRIMARY_BUTTON}>
-            {save.isPending ? 'Saving…' : artist ? 'Save' : 'Create artist'}
+            {save.isPending ? t.common.saving : artist ? t.common.save : t.admin.artists.create}
           </Button>
         </DialogFooter>
       </form>

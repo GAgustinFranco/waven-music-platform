@@ -2,6 +2,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { api, CSRF_HEADERS } from './client';
 import { ApiError, toApiError } from './queries';
 import type { components } from './schema';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 export type Credentials = components['schemas']['LoginDto'];
 export type Registration = components['schemas']['RegisterDto'];
@@ -52,44 +53,47 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function validateAuthForm(
   mode: 'sign-in' | 'sign-up',
   values: { email: string; password: string; displayName: string },
+  t: Dictionary,
 ): AuthFormErrors {
+  const copy = t.auth.errors;
   const errors: AuthFormErrors = {};
   const email = values.email.trim();
   if (!email) {
-    errors.email = 'Enter your email.';
+    errors.email = copy.emailRequired;
   } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = 'Enter a valid email, like name@example.com.';
+    errors.email = copy.emailInvalid;
   }
 
   if (!values.password) {
-    errors.password = 'Enter your password.';
+    errors.password = copy.passwordRequired;
   } else if (mode === 'sign-up' && values.password.length < PASSWORD_MIN_LENGTH) {
-    errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+    errors.password = copy.passwordShort(PASSWORD_MIN_LENGTH);
   } else if (values.password.length > PASSWORD_MAX_LENGTH) {
-    errors.password = `Use at most ${PASSWORD_MAX_LENGTH} characters.`;
+    errors.password = copy.passwordLong(PASSWORD_MAX_LENGTH);
   }
 
   if (mode === 'sign-up' && !values.displayName.trim()) {
-    errors.displayName = 'Enter the name other people will see.';
+    errors.displayName = copy.nameRequired;
   }
   return errors;
 }
 
 /** Turns an API failure into a message placed next to the field it is about. */
-export function authErrorFromApi(error: unknown): AuthFormErrors {
+export function authErrorFromApi(error: unknown, t: Dictionary): AuthFormErrors {
+  const copy = t.auth.errors;
   if (!(error instanceof ApiError) || error.statusCode >= 500) {
-    return { form: "We can't reach Waven right now. Please try again." };
+    return { form: copy.unreachable };
   }
   switch (error.code) {
     case 'INVALID_CREDENTIALS':
-      return { form: 'Invalid email or password.' };
+      return { form: copy.invalidCredentials };
     case 'EMAIL_IN_USE':
-      return { email: 'An account with this email already exists. Sign in instead.' };
+      return { email: copy.emailInUse };
     case 'TOO_MANY_REQUESTS':
-      return { form: 'Too many attempts. Wait a minute and try again.' };
+      return { form: copy.tooMany };
     case 'BAD_REQUEST':
-      return { form: 'Check the fields and try again.' };
+      return { form: copy.badRequest };
     default:
-      return { form: 'Something went wrong. Please try again.' };
+      return { form: copy.unknown };
   }
 }

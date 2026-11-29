@@ -1,3 +1,6 @@
+import type { Dictionary } from './i18n/dictionaries';
+import type { Locale } from './i18n/locale';
+
 /** Track length as `m:ss` (or `h:mm:ss` past an hour), for Geist Mono columns. */
 export function formatDuration(ms: number): string {
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
@@ -9,27 +12,16 @@ export function formatDuration(ms: number): string {
     : `${minutes}:${seconds}`;
 }
 
-/** Album length in words, e.g. `42 min` or `1 hr 5 min`. */
-export function formatTotalDuration(ms: number): string {
+/** Album length in words, e.g. `42 min` or `1 hr 5 min` (`1 h 5 min` in Spanish). */
+export function formatTotalDuration(ms: number, t: Dictionary): string {
   const totalMinutes = Math.max(0, Math.round(ms / 60_000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) {
-    return `${minutes} min`;
-  }
-  return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
+  return t.format.totalDuration(Math.floor(totalMinutes / 60), totalMinutes % 60);
 }
 
 /** Spoken form of a duration for screen readers, e.g. `3 minutes 5 seconds`. */
-export function describeDuration(ms: number): string {
+export function describeDuration(ms: number, t: Dictionary): string {
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  const parts = [
-    minutes > 0 ? `${minutes} minute${minutes === 1 ? '' : 's'}` : null,
-    seconds > 0 || minutes === 0 ? `${seconds} second${seconds === 1 ? '' : 's'}` : null,
-  ];
-  return parts.filter(Boolean).join(' ');
+  return t.format.spokenDuration(Math.floor(totalSeconds / 60), totalSeconds % 60);
 }
 
 /** Year from an ISO `YYYY-MM-DD` date, or null. */
@@ -37,9 +29,6 @@ export function releaseYear(date: string | null): string | null {
   const year = date?.slice(0, 4);
   return year && /^\d{4}$/.test(year) ? year : null;
 }
-
-export const pluralize = (count: number, singular: string, plural = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : plural}`;
 
 /** Up to two initials for an avatar fallback ("Ada Lovelace" → "AL"). */
 export const initialsOf = (name: string) =>
@@ -50,10 +39,31 @@ export const initialsOf = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join('');
 
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
 
-/** "November 2026" from an ISO timestamp, or null if it does not parse. */
-export function formatMonthYear(iso: string): string | null {
+/** Intl formatters are costly to build, so each locale/options pair is built once. */
+function cached<T extends Intl.DateTimeFormat | Intl.NumberFormat>(key: string, build: () => T): T {
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = build();
+    formatters.set(key, formatter);
+  }
+  return formatter as T;
+}
+
+export const dateFormat = (locale: Locale, options: Intl.DateTimeFormatOptions) =>
+  cached(`d|${locale}|${JSON.stringify(options)}`, () => new Intl.DateTimeFormat(locale, options));
+
+export const numberFormat = (locale: Locale, options: Intl.NumberFormatOptions = {}) =>
+  cached(`n|${locale}|${JSON.stringify(options)}`, () => new Intl.NumberFormat(locale, options));
+
+/** `1,234` in English, `1234` or `12.345` in Spanish. */
+export const formatNumber = (value: number, locale: Locale) => numberFormat(locale).format(value);
+
+/** "November 2026" ("noviembre de 2026") from an ISO timestamp, or null if it does not parse. */
+export function formatMonthYear(iso: string, locale: Locale): string | null {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : MONTH_YEAR.format(date);
+  return Number.isNaN(date.getTime())
+    ? null
+    : dateFormat(locale, { month: 'long', year: 'numeric' }).format(date);
 }

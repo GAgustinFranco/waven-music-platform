@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/lib/api/history';
+import { en } from '@/lib/i18n/messages/en';
+import { es } from '@/lib/i18n/messages/es';
 import { dayLabel, groupByDay } from './group-by-day';
 
 const now = new Date(2026, 10, 21, 15, 0);
@@ -7,13 +9,18 @@ const at = (id: string, date: Date) => ({ id, playedAt: date.toISOString() }) as
 
 describe('dayLabel', () => {
   it('names today and yesterday', () => {
-    expect(dayLabel(new Date(2026, 10, 21, 0, 5), now)).toBe('Today');
-    expect(dayLabel(new Date(2026, 10, 20, 23, 59), now)).toBe('Yesterday');
+    expect(dayLabel(new Date(2026, 10, 21, 0, 5), now, en, 'en')).toBe('Today');
+    expect(dayLabel(new Date(2026, 10, 20, 23, 59), now, en, 'en')).toBe('Yesterday');
   });
 
   it('shows the date, with the year only for other years', () => {
-    expect(dayLabel(new Date(2026, 10, 2), now)).toBe('Monday, November 2');
-    expect(dayLabel(new Date(2025, 11, 31), now)).toBe('Wednesday, December 31, 2025');
+    expect(dayLabel(new Date(2026, 10, 2), now, en, 'en')).toBe('Monday, November 2');
+    expect(dayLabel(new Date(2025, 11, 31), now, en, 'en')).toBe('Wednesday, December 31, 2025');
+  });
+
+  it('speaks Spanish', () => {
+    expect(dayLabel(new Date(2026, 10, 20, 12), now, es, 'es')).toBe('Ayer');
+    expect(dayLabel(new Date(2026, 10, 2), now, es, 'es')).toBe('lunes, 2 de noviembre');
   });
 });
 
@@ -26,6 +33,8 @@ describe('groupByDay', () => {
         at('c', new Date(2026, 10, 20, 22)),
         at('d', new Date(2026, 10, 2, 8)),
       ],
+      en,
+      'en',
       now,
     );
 
@@ -38,6 +47,6 @@ describe('groupByDay', () => {
   });
 
   it('returns no groups for no entries', () => {
-    expect(groupByDay([], now)).toEqual([]);
+    expect(groupByDay([], en, 'en', now)).toEqual([]);
   });
 });

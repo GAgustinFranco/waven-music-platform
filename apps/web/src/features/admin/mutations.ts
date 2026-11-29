@@ -24,6 +24,8 @@ import { api } from '@/lib/api/client';
 import { catalogKeys } from '@/lib/api/catalog';
 import { ApiError, meKeys, toApiError } from '@/lib/api/queries';
 import { searchKeys } from '@/lib/api/search';
+import { apiErrorMessage } from '@/lib/i18n/api-errors';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.data === undefined) {
@@ -47,19 +49,16 @@ export const errorMessage = (error: unknown, fallback: string) =>
 // ---------- Users ----------
 
 export function useChangeRole() {
+  const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, role }: { id: string; role: Role }) =>
       unwrap(await api.PATCH('/admin/users/{id}', { params: { path: { id } }, body: { role } })),
     onSuccess: (user) => {
-      toast.success(`${user.displayName} is now ${user.role === 'admin' ? 'an admin' : 'a user'}`);
+      toast.success(t.admin.users.roleChanged(user.displayName, user.role));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof ApiError && error.code === 'CANNOT_DEMOTE_SELF'
-          ? "You can't remove your own admin role."
-          : "Couldn't change the role. Try again.",
-      );
+      toast.error(apiErrorMessage(error, t, t.admin.users.roleError));
     },
     onSettled: () =>
       Promise.all([
@@ -107,12 +106,8 @@ export function useSaveTrack() {
 
 export type DeletableKind = 'artist' | 'album' | 'track';
 
-const DELETE_CONFLICTS: Record<string, string> = {
-  ARTIST_HAS_ALBUMS: 'Delete the albums of this artist first.',
-  ALBUM_HAS_TRACKS: 'Albums with tracks cannot be deleted, because playlists may reference them.',
-};
-
 export function useDeleteCatalogItem() {
+  const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ kind, id }: { kind: DeletableKind; id: string }) => {
@@ -127,13 +122,8 @@ export function useDeleteCatalogItem() {
         throw toApiError(result.error, result.response);
       }
     },
-    onSuccess: (_data, { kind }) =>
-      toast.success(`${kind[0]?.toUpperCase()}${kind.slice(1)} deleted`),
-    onError: (error) =>
-      toast.error(
-        (error instanceof ApiError && DELETE_CONFLICTS[error.code]) ||
-          "Couldn't delete it. Try again.",
-      ),
+    onSuccess: (_data, { kind }) => toast.success(t.admin.deleted[kind]),
+    onError: (error) => toast.error(apiErrorMessage(error, t, t.admin.deleteError)),
     onSettled: () => invalidateCatalog(queryClient),
   });
 }
@@ -145,6 +135,7 @@ export type UploadTarget =
 
 /** Uploads a file with progress; a track upload leaves the track `processing`. */
 export function useUpload() {
+  const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -172,7 +163,7 @@ export function useUpload() {
     },
     onError: (error) => {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        toast.error(uploadErrorMessage(error));
+        toast.error(uploadErrorMessage(error, t));
       }
     },
     onSettled: () => invalidateCatalog(queryClient),

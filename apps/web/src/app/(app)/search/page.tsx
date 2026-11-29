@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/i18n/server';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SearchView } from '@/features/search/search-view';
 
-export const metadata: Metadata = { title: 'Search' };
+export const generateMetadata = pageTitle('search');
 
 // The view reads `?q=&type=`, so it renders on the client under Suspense.
 export default function SearchPage() {

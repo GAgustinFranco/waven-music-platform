@@ -11,14 +11,16 @@ import { PlayCollectionButton } from '@/components/player/play-collection-button
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { useLikedSet } from '@/features/library/use-liked';
 import { albumQuery, isNotFound, isUuid } from '@/lib/api/catalog';
-import { formatTotalDuration, pluralize, releaseYear } from '@/lib/format';
+import { formatTotalDuration, releaseYear } from '@/lib/format';
 import { coverTransitionName } from '@/lib/view-transition';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { NotFoundState } from './not-found-state';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 export function AlbumView() {
   const { id } = useParams<{ id: string }>();
   const validId = isUuid(id);
+  const t = useT();
   const ready = useSessionReady();
   const { data, isPending, isError, error, refetch, isRefetching } = useQuery({
     ...albumQuery(id),
@@ -34,7 +36,7 @@ export function AlbumView() {
   if (isPending) {
     return (
       <>
-        <LoadingStatus label="Loading album" />
+        <LoadingStatus label={t.catalog.loadingAlbum} />
         <DominantHeaderSkeleton />
         <div className="px-gutter lg:px-gutter-lg pt-6">
           <TrackListSkeleton count={8} />
@@ -58,7 +60,7 @@ export function AlbumView() {
     <>
       <title>{`${data.title} · ${data.artist.name} · Waven`}</title>
       <DominantHeader
-        kind="Album"
+        kind={t.catalog.album}
         title={data.title}
         transitionName={coverTransitionName('album', data.id)}
         image={data.cover}
@@ -84,11 +86,11 @@ export function AlbumView() {
           {year ? <span aria-hidden="true">·</span> : null}
           {year ? <span>{year}</span> : null}
           <span aria-hidden="true">·</span>
-          <span>{pluralize(data.tracks.length, 'track')}</span>
+          <span>{t.count.tracks(data.tracks.length)}</span>
           {data.tracks.length > 0 ? (
             <>
               <span aria-hidden="true">·</span>
-              <span>{formatTotalDuration(data.durationMs)}</span>
+              <span>{formatTotalDuration(data.durationMs, t)}</span>
             </>
           ) : null}
         </p>
@@ -98,7 +100,7 @@ export function AlbumView() {
         {data.tracks.length > 0 ? (
           <>
             <PlayCollectionButton tracks={data.tracks} source={source} label={data.title} />
-            <TrackList label={`${data.title} tracks`}>
+            <TrackList label={t.catalog.albumTracks(data.title)}>
               {data.tracks.map((track, index) => (
                 <TrackRow
                   key={track.id}
@@ -114,8 +116,8 @@ export function AlbumView() {
         ) : (
           <EmptyState
             icon={ListMusic}
-            title="This album has no tracks yet"
-            description="Check back soon."
+            title={t.catalog.albumEmpty}
+            description={t.catalog.checkBackSoon}
           />
         )}
       </div>

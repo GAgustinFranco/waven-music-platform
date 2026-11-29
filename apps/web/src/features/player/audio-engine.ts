@@ -333,9 +333,7 @@ class AudioEngine {
 
   private fail(error: unknown): void {
     const message =
-      error instanceof ApiError && error.statusCode === 404
-        ? 'This track is no longer available.'
-        : 'This track could not be played.';
+      error instanceof ApiError && error.statusCode === 404 ? 'unavailable' : 'failed';
     this.state.setBuffering(false);
     this.state.setError(message);
     this.state.setPlaying(false);

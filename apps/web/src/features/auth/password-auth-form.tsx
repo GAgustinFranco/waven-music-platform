@@ -14,6 +14,7 @@ import {
   signInWithPassword,
   validateAuthForm,
 } from '@/lib/api/auth';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 type Mode = 'sign-in' | 'sign-up';
 type FieldName = 'email' | 'password' | 'displayName';
@@ -21,10 +22,7 @@ type FieldName = 'email' | 'password' | 'displayName';
 const FIELD =
   'bg-surface-2/80 border-input text-foreground placeholder:text-muted-foreground aria-invalid:border-danger h-11 w-full rounded-lg border px-3 text-sm';
 
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'sign-in', label: 'Sign in' },
-  { value: 'sign-up', label: 'Create account' },
-];
+const MODES: readonly Mode[] = ['sign-in', 'sign-up'];
 
 interface FieldProps {
   name: FieldName;
@@ -88,6 +86,8 @@ function Field({
 
 /** Email and password sign-in and sign-up, next to "Continue with Google". */
 export function PasswordAuthForm() {
+  const t = useT();
+  const copy = t.auth;
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [values, setValues] = useState({ email: '', password: '', displayName: '' });
@@ -106,7 +106,7 @@ export function PasswordAuthForm() {
           }),
     onSuccess: () => router.replace('/'),
     onError: (error) => {
-      const apiErrors = authErrorFromApi(error);
+      const apiErrors = authErrorFromApi(error, t);
       setErrors(apiErrors);
       if (apiErrors.email) {
         inputs.current.email?.focus();
@@ -119,20 +119,20 @@ export function PasswordAuthForm() {
     setValues(next);
     // Errors only show after the first submit, then follow the typing.
     if (submitted) {
-      setErrors(validateAuthForm(mode, next));
+      setErrors(validateAuthForm(mode, next, t));
     }
   };
 
   const switchMode = (next: Mode) => {
     setMode(next);
-    setErrors(submitted ? validateAuthForm(next, values) : {});
+    setErrors(submitted ? validateAuthForm(next, values, t) : {});
     submit.reset();
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
-    const found = validateAuthForm(mode, values);
+    const found = validateAuthForm(mode, values, t);
     setErrors(found);
     const firstInvalid = (['displayName', 'email', 'password'] as const).find(
       (field) => found[field],
@@ -151,23 +151,23 @@ export function PasswordAuthForm() {
     <div className="flex w-full flex-col gap-4">
       <div
         role="group"
-        aria-label="Account"
+        aria-label={copy.account}
         className="bg-surface-2/80 border-border grid grid-cols-2 gap-1 rounded-lg border p-1"
       >
         {MODES.map((option) => (
           <button
-            key={option.value}
+            key={option}
             type="button"
-            aria-pressed={mode === option.value}
-            onClick={() => switchMode(option.value)}
+            aria-pressed={mode === option}
+            onClick={() => switchMode(option)}
             className={cn(
               'rounded-md px-2 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
-              mode === option.value
+              mode === option
                 ? 'bg-elevated text-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {option.label}
+            {option === 'sign-in' ? copy.signIn : copy.createAccount}
           </button>
         ))}
       </div>
@@ -175,13 +175,13 @@ export function PasswordAuthForm() {
       <form
         noValidate
         onSubmit={onSubmit}
-        aria-label={signingUp ? 'Create an account' : 'Sign in with email'}
+        aria-label={signingUp ? copy.signUpForm : copy.signInForm}
         className="flex flex-col gap-4"
       >
         {signingUp ? (
           <Field
             name="displayName"
-            label="Display name"
+            label={t.profile.displayName}
             type="text"
             autoComplete="nickname"
             value={values.displayName}
@@ -195,7 +195,7 @@ export function PasswordAuthForm() {
         ) : null}
         <Field
           name="email"
-          label="Email"
+          label={copy.email}
           type="email"
           autoComplete="email"
           value={values.email}
@@ -208,13 +208,13 @@ export function PasswordAuthForm() {
         />
         <Field
           name="password"
-          label="Password"
+          label={copy.password}
           type="password"
           autoComplete={signingUp ? 'new-password' : 'current-password'}
           value={values.password}
           onChange={update('password')}
           error={errors.password}
-          hint={signingUp ? 'At least 8 characters.' : undefined}
+          hint={signingUp ? copy.passwordHint : undefined}
           maxLength={PASSWORD_MAX_LENGTH}
           inputRef={(element) => {
             inputs.current.password = element;
@@ -240,11 +240,11 @@ export function PasswordAuthForm() {
           />
           {pending
             ? signingUp
-              ? 'Creating account…'
-              : 'Signing in…'
+              ? copy.creatingAccount
+              : copy.signingIn
             : signingUp
-              ? 'Create account'
-              : 'Sign in'}
+              ? copy.createAccount
+              : copy.signIn}
         </Button>
       </form>
     </div>
