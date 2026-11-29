@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/i18n/server';
 import { FavoritesView } from '@/features/library/favorites-view';
 
-export const metadata: Metadata = { title: 'Liked Songs' };
+export const generateMetadata = pageTitle('favorites');
 
 export default function FavoritesPage() {
   return <FavoritesView />;

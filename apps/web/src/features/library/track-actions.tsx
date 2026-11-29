@@ -23,6 +23,7 @@ import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import { myPlaylistsQuery } from '@/lib/api/library';
 import { useLibrary } from './library-provider';
 import { useAddToPlaylist, useToggleFavorite } from './mutations';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Sparks thrown out of the heart when a song is liked: six directions, 60° apart. */
 const SPARKS = Array.from({ length: 6 }, (_, index) => {
@@ -31,6 +32,7 @@ const SPARKS = Array.from({ length: 6 }, (_, index) => {
 });
 
 export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
+  const t = useT();
   const toggle = useToggleFavorite();
   const reduceMotion = useReducedMotion();
   // Bumped by each click that likes the song; remounting the burst replays it.
@@ -41,9 +43,7 @@ export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
       variant="ghost"
       size="icon"
       aria-pressed={liked}
-      aria-label={
-        liked ? `Remove ${track.title} from Liked Songs` : `Save ${track.title} to Liked Songs`
-      }
+      aria-label={liked ? t.library.unlike(track.title) : t.library.like(track.title)}
       onClick={() => {
         if (!liked) {
           setBurst((count) => count + 1);
@@ -51,7 +51,7 @@ export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
         toggle.mutate(
           { trackId: track.id, liked: !liked },
           {
-            onError: () => toast.error("Couldn't update Liked Songs. Try again."),
+            onError: () => toast.error(t.library.likeError),
           },
         );
       }}
@@ -111,6 +111,7 @@ interface TrackMenuProps {
 
 /** The "…" menu of a track row; right-clicking the row opens it too. */
 export function TrackMenu({ track, open, onOpenChange, children }: TrackMenuProps) {
+  const t = useT();
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -118,7 +119,7 @@ export function TrackMenu({ track, open, onOpenChange, children }: TrackMenuProp
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`More options for ${track.title}`}
+          aria-label={t.common.moreOptionsFor(track.title)}
           className="text-muted-foreground hover:text-foreground"
         >
           <MoreHorizontal aria-hidden="true" />
@@ -128,7 +129,7 @@ export function TrackMenu({ track, open, onOpenChange, children }: TrackMenuProp
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Plus aria-hidden="true" />
-            Add to playlist
+            {t.library.addToPlaylist}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-56">
             {open ? <PlaylistChoices track={track} /> : null}
@@ -146,6 +147,7 @@ export function TrackMenu({ track, open, onOpenChange, children }: TrackMenuProp
 }
 
 function PlaylistChoices({ track }: { track: Track }) {
+  const t = useT();
   const ready = useSessionReady();
   const { data, isPending, isError } = useQuery({ ...myPlaylistsQuery(), enabled: ready });
   const add = useAddToPlaylist();
@@ -155,13 +157,17 @@ function PlaylistChoices({ track }: { track: Track }) {
     <>
       <DropdownMenuItem onSelect={() => createPlaylist({ trackIds: [track.id], navigate: false })}>
         <Plus aria-hidden="true" />
-        New playlist
+        {t.library.newPlaylist}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      {isPending ? <DropdownMenuItem disabled>Loading playlists…</DropdownMenuItem> : null}
-      {isError ? <DropdownMenuItem disabled>Couldn&apos;t load playlists</DropdownMenuItem> : null}
+      {isPending ? (
+        <DropdownMenuItem disabled>{t.library.loadingPlaylists}</DropdownMenuItem>
+      ) : null}
+      {isError ? (
+        <DropdownMenuItem disabled>{t.library.loadPlaylistsError}</DropdownMenuItem>
+      ) : null}
       {data?.items.length === 0 ? (
-        <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>
+        <DropdownMenuItem disabled>{t.library.noPlaylists}</DropdownMenuItem>
       ) : null}
       {data?.items.map((playlist) => (
         <DropdownMenuItem
@@ -170,8 +176,8 @@ function PlaylistChoices({ track }: { track: Track }) {
             add.mutate(
               { playlistId: playlist.id, trackIds: [track.id] },
               {
-                onSuccess: () => toast.success(`Added to ${playlist.name}`),
-                onError: () => toast.error(`Couldn't add to ${playlist.name}. Try again.`),
+                onSuccess: () => toast.success(t.library.added(playlist.name)),
+                onError: () => toast.error(t.library.addError(playlist.name)),
               },
             )
           }

@@ -7,6 +7,9 @@ import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/stat
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ADMIN_PAGE_SIZE, pageInfo } from '@/lib/api/admin';
+import { dateFormat } from '@/lib/format';
+import type { Locale } from '@/lib/i18n/locale';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 export const FIELD =
   'bg-surface-2 border-input text-foreground placeholder:text-muted-foreground w-full rounded-md border px-3 py-2 text-sm';
@@ -186,13 +189,9 @@ export function DataTable<T>({
   onRetry,
   empty,
 }: DataTableProps<T>) {
+  const t = useT();
   if (error && !rows) {
-    return (
-      <ErrorState
-        title={`We couldn't load ${caption.toLowerCase()}`}
-        onRetry={onRetry ?? (() => {})}
-      />
-    );
+    return <ErrorState title={t.admin.table.loadError(caption)} onRetry={onRetry ?? (() => {})} />;
   }
   if (rows && rows.length === 0 && !loading) {
     return <EmptyState icon={empty.icon} title={empty.title} description={empty.description} />;
@@ -200,7 +199,7 @@ export function DataTable<T>({
 
   return (
     <div className="bg-surface overflow-x-auto rounded-lg">
-      {loading && !rows ? <LoadingStatus label={`Loading ${caption.toLowerCase()}`} /> : null}
+      {loading && !rows ? <LoadingStatus label={t.admin.table.loading(caption)} /> : null}
       <table
         className={cn('w-full text-left text-sm transition-opacity', stale && 'opacity-75')}
         aria-busy={loading || undefined}
@@ -272,12 +271,13 @@ export function Pagination({
   onChange: (offset: number) => void;
   label: string;
 }) {
+  const t = useT();
   const info = pageInfo(total ?? 0, offset, limit);
   return (
     <nav aria-label={`${label} pages`} className="flex items-center justify-between gap-4 text-sm">
       {/* Fixed height so the footer does not jump while the total loads. */}
       <p className="text-muted-foreground min-h-5 tabular-nums" aria-live="polite">
-        {total === undefined ? '' : `${info.from}–${info.to} of ${total}`}
+        {total === undefined ? '' : t.admin.table.range(info.from, info.to, total)}
       </p>
       <div className="flex items-center gap-2">
         <span className="text-muted-foreground tabular-nums">
@@ -286,7 +286,7 @@ export function Pagination({
         <Button
           variant="secondary"
           size="icon"
-          aria-label="Previous page"
+          aria-label={t.admin.table.previous}
           disabled={!info.hasPrev}
           onClick={() => onChange(Math.max(0, offset - limit))}
         >
@@ -295,7 +295,7 @@ export function Pagination({
         <Button
           variant="secondary"
           size="icon"
-          aria-label="Next page"
+          aria-label={t.admin.table.next}
           disabled={!info.hasNext}
           onClick={() => onChange(offset + limit)}
         >
@@ -306,13 +306,13 @@ export function Pagination({
   );
 }
 
-/** `21 Nov 2026`, in the viewer's locale and time zone. */
-export function formatDate(iso: string | null): string {
+/** `Nov 21, 2026` (`21 nov 2026`), in the chosen language and the viewer's time zone. */
+export function formatDate(iso: string | null, locale: Locale): string {
   if (!iso) {
     return '—';
   }
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? '—'
-    : date.toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+    : dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }

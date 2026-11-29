@@ -1,17 +1,18 @@
 import { Gem, House, Library, Search, type LucideIcon } from 'lucide-react';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 export interface NavItem {
   href: '/' | '/search' | '/library' | '/premium';
-  label: string;
+  label: keyof Dictionary['nav'];
   icon: LucideIcon;
 }
 
 /** Primary navigation, shared by the sidebar and the mobile bottom navigation. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', label: 'Home', icon: House },
-  { href: '/search', label: 'Search', icon: Search },
-  { href: '/library', label: 'Library', icon: Library },
-  { href: '/premium', label: 'Premium', icon: Gem },
+  { href: '/', label: 'home', icon: House },
+  { href: '/search', label: 'search', icon: Search },
+  { href: '/library', label: 'library', icon: Library },
+  { href: '/premium', label: 'premium', icon: Gem },
 ];
 
 /** Playlists, Liked Songs and the listening history belong to the library. */

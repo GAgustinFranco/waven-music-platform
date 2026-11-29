@@ -13,10 +13,11 @@ import { LikedSongsCover, PlaylistCover } from '@/components/library/playlist-co
 import { Button } from '@/components/ui/button';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { myPlaylistsQuery } from '@/lib/api/library';
-import { pluralize } from '@/lib/format';
 import { useLibrary } from './library-provider';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 export function LibraryView() {
+  const t = useT();
   const ready = useSessionReady();
   const { data, isPending, isError, refetch, isRefetching } = useQuery({
     ...myPlaylistsQuery(),
@@ -27,7 +28,7 @@ export function LibraryView() {
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Your library</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t.library.title}</h1>
         <Button
           type="button"
           variant="secondary"
@@ -36,24 +37,24 @@ export function LibraryView() {
           onClick={() => createPlaylist()}
         >
           <Plus aria-hidden="true" />
-          Create playlist
+          {t.library.createPlaylist}
         </Button>
       </div>
 
       {isPending ? (
         <>
-          <LoadingStatus label="Loading your library" />
+          <LoadingStatus label={t.library.loading} />
           <MediaGridSkeleton />
         </>
       ) : isError ? (
         <ErrorState onRetry={() => void refetch()} retrying={isRefetching} />
       ) : (
-        <MediaGrid label="Playlists">
+        <MediaGrid label={t.library.playlists}>
           <li>
             <MediaCard
               href="/favorites"
-              title="Liked Songs"
-              subtitle="Your favorite tracks"
+              title={t.library.likedSongs}
+              subtitle={t.library.likedSongsSubtitle}
               image={null}
               cover={<LikedSongsCover className="w-full shadow-md" />}
             />
@@ -61,8 +62,8 @@ export function LibraryView() {
           <li>
             <MediaCard
               href="/history"
-              title="Listening history"
-              subtitle="Everything you played"
+              title={t.history.title}
+              subtitle={t.library.historySubtitle}
               image={null}
               cover={
                 <div className="bg-surface-2 text-muted-foreground flex aspect-square w-full items-center justify-center rounded-md shadow-md">
@@ -76,7 +77,7 @@ export function LibraryView() {
               <MediaCard
                 href={`/playlists/${playlist.id}`}
                 title={playlist.name}
-                subtitle={`Playlist · ${pluralize(playlist.trackCount, 'track')}`}
+                subtitle={`${t.library.playlist} · ${t.count.tracks(playlist.trackCount)}`}
                 image={null}
                 cover={
                   <PlaylistCover

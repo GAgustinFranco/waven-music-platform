@@ -8,6 +8,8 @@ import {
   validateUpload,
 } from './admin';
 import { ApiError } from './queries';
+import { en } from '@/lib/i18n/messages/en';
+import { es } from '@/lib/i18n/messages/es';
 
 const MB = 1024 * 1024;
 
@@ -33,39 +35,40 @@ describe('adminKeys', () => {
 
 describe('validateUpload', () => {
   it('accepts the allowed types within the limits (business rule 10)', () => {
-    expect(validateUpload({ name: 'Cover.JPG', size: 2 * MB }, 'image')).toBeNull();
-    expect(validateUpload({ name: 'song.flac', size: 99 * MB }, 'audio')).toBeNull();
+    expect(validateUpload({ name: 'Cover.JPG', size: 2 * MB }, 'image', en)).toBeNull();
+    expect(validateUpload({ name: 'song.flac', size: 99 * MB }, 'audio', en)).toBeNull();
   });
 
   it('rejects other types', () => {
-    expect(validateUpload({ name: 'cover.gif', size: MB }, 'image')).toBe(
+    expect(validateUpload({ name: 'cover.gif', size: MB }, 'image', en)).toBe(
       'Choose a JPG, PNG or WebP file.',
     );
-    expect(validateUpload({ name: 'song.m4a', size: MB }, 'audio')).toMatch(/MP3, FLAC/);
+    expect(validateUpload({ name: 'song.m4a', size: MB }, 'audio', en)).toMatch(/MP3, FLAC/);
   });
 
   it('rejects files over the limit and empty files', () => {
-    expect(validateUpload({ name: 'cover.png', size: 5 * MB + 1 }, 'image')).toBe(
+    expect(validateUpload({ name: 'cover.png', size: 5 * MB + 1 }, 'image', en)).toBe(
       'The file is larger than 5 MB.',
     );
-    expect(validateUpload({ name: 'song.mp3', size: 101 * MB }, 'audio')).toBe(
+    expect(validateUpload({ name: 'song.mp3', size: 101 * MB }, 'audio', en)).toBe(
       'The file is larger than 100 MB.',
     );
-    expect(validateUpload({ name: 'song.mp3', size: 0 }, 'audio')).toBe('The file is empty.');
+    expect(validateUpload({ name: 'song.mp3', size: 0 }, 'audio', en)).toBe('The file is empty.');
   });
 
   it('describes the rules for the field hint', () => {
-    expect(uploadHint('audio')).toBe('MP3, FLAC, WAV or OGG up to 100 MB');
+    expect(uploadHint('audio', en)).toBe('MP3, FLAC, WAV or OGG up to 100 MB');
+    expect(uploadHint('image', es)).toBe('JPG, PNG o WebP de hasta 5 MB');
   });
 });
 
 describe('uploadErrorMessage', () => {
   it('maps status codes to readable messages', () => {
-    expect(uploadErrorMessage(new ApiError(415, 'UNSUPPORTED', 'x'))).toBe(
+    expect(uploadErrorMessage(new ApiError(415, 'UNSUPPORTED', 'x'), en)).toBe(
       'That file type is not supported.',
     );
-    expect(uploadErrorMessage(new ApiError(0, 'NETWORK_ERROR', 'x'))).toMatch(/connection/);
-    expect(uploadErrorMessage(new Error('boom'))).toBe('The upload failed. Try again.');
+    expect(uploadErrorMessage(new ApiError(0, 'NETWORK_ERROR', 'x'), en)).toMatch(/connection/);
+    expect(uploadErrorMessage(new Error('boom'), en)).toBe('The upload failed. Try again.');
   });
 });
 

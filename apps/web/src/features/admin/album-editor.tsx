@@ -25,6 +25,7 @@ import { ConfirmDialog, FormDialog, orNull, TextField } from './form';
 import { errorMessage, useDeleteCatalogItem, useSaveAlbum, useSaveTrack } from './mutations';
 import { type Column, DataTable, PRIMARY_BUTTON } from './table';
 import { FileUpload, TrackStatusBadge } from './upload';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const LICENSE_MAX = 100;
 /** One album never comes close to the API's page cap. */
@@ -32,6 +33,7 @@ const ALBUM_TRACKS_LIMIT = 50;
 
 /** Album editor (US-17): details, cover and its tracks with audio uploads. */
 export function AlbumEditor() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const ready = useAdminReady();
   const validId = isUuid(id);
@@ -39,9 +41,9 @@ export function AlbumEditor() {
 
   if (!validId || (album.isError && isNotFound(album.error))) {
     return (
-      <EmptyState icon={SearchX} as="h1" title="We couldn't find that album">
+      <EmptyState icon={SearchX} as="h1" title={t.catalog.notFound.album}>
         <Button asChild variant="secondary">
-          <Link href="/admin/albums">Back to albums</Link>
+          <Link href="/admin/albums">{t.admin.albums.back}</Link>
         </Button>
       </EmptyState>
     );
@@ -50,7 +52,7 @@ export function AlbumEditor() {
     return (
       <ErrorState
         as="h1"
-        title="We couldn't load this album"
+        title={t.admin.albums.loadError}
         onRetry={() => void album.refetch()}
         retrying={album.isFetching}
       />
@@ -63,6 +65,7 @@ export function AlbumEditor() {
 }
 
 function AlbumEditorContent({ album }: { album: AdminAlbum }) {
+  const t = useT();
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
   const remove = useDeleteCatalogItem();
@@ -74,22 +77,24 @@ function AlbumEditorContent({ album }: { album: AdminAlbum }) {
         className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 self-start rounded-md text-sm font-medium"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        All albums
+        {t.admin.albums.all}
       </Link>
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end">
         <CoverImage image={album.cover} sizes="160px" className="size-40 shrink-0" priority />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-muted-foreground text-sm font-medium">Album · {album.artist.name}</p>
+          <p className="text-muted-foreground text-sm font-medium">
+            {t.catalog.album} · {album.artist.name}
+          </p>
           <h1 className="truncate text-3xl font-bold tracking-tight">{album.title}</h1>
           <div className="mt-3 flex flex-wrap items-start gap-3">
             <FileUpload
               target={{ kind: 'album-cover', id: album.id }}
-              label={album.cover ? 'Replace cover' : 'Upload cover'}
-              accessibleName={`Cover of ${album.title}`}
+              label={album.cover ? t.admin.albums.replaceCover : t.admin.albums.uploadCover}
+              accessibleName={t.admin.albums.coverOf(album.title)}
             />
             <Button variant="destructive" onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden="true" />
-              Delete album
+              {t.admin.albums.deleteConfirm}
             </Button>
           </div>
         </div>
@@ -104,9 +109,9 @@ function AlbumEditorContent({ album }: { album: AdminAlbum }) {
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${album.title}?`}
-        description="Only albums without tracks can be deleted. This cannot be undone."
-        confirmLabel="Delete album"
+        title={t.library.deleteTitle(album.title)}
+        description={t.admin.albums.deleteDescription}
+        confirmLabel={t.admin.albums.deleteConfirm}
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(
@@ -123,10 +128,11 @@ function AlbumEditorContent({ album }: { album: AdminAlbum }) {
 }
 
 function AlbumDetailsForm({ album }: { album: AdminAlbum }) {
+  const t = useT();
   const [title, setTitle] = useState(album.title);
   const [releaseDate, setReleaseDate] = useState(album.releaseDate ?? '');
   const save = useSaveAlbum();
-  const titleError = title.trim() ? null : 'Enter a title.';
+  const titleError = title.trim() ? null : t.admin.titleRequired;
   const unchanged =
     title.trim() === album.title && (orNull(releaseDate) ?? null) === album.releaseDate;
 
@@ -138,8 +144,8 @@ function AlbumDetailsForm({ album }: { album: AdminAlbum }) {
     save.mutate(
       { id: album.id, body: { title: title.trim(), releaseDate: orNull(releaseDate) } },
       {
-        onSuccess: () => toast.success('Album saved'),
-        onError: (error) => toast.error(errorMessage(error, "Couldn't save the album.")),
+        onSuccess: () => toast.success(t.admin.albums.saved),
+        onError: (error) => toast.error(errorMessage(error, t.admin.albums.saveError)),
       },
     );
   };
@@ -150,24 +156,29 @@ function AlbumDetailsForm({ album }: { album: AdminAlbum }) {
       className="bg-surface flex flex-col gap-4 rounded-lg p-5"
     >
       <h2 id="album-details" className="text-lg font-semibold">
-        Details
+        {t.admin.albums.details}
       </h2>
       <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
         <TextField
-          label="Title"
+          label={t.admin.titleField}
           value={title}
           onChange={setTitle}
           maxLength={TITLE_MAX}
           required
           error={titleError}
         />
-        <TextField label="Release date" type="date" value={releaseDate} onChange={setReleaseDate} />
+        <TextField
+          label={t.admin.albums.releaseDate}
+          type="date"
+          value={releaseDate}
+          onChange={setReleaseDate}
+        />
         <Button
           type="submit"
           disabled={unchanged || save.isPending || titleError !== null}
           className={`${PRIMARY_BUTTON} self-start`}
         >
-          {save.isPending ? 'Saving…' : 'Save'}
+          {save.isPending ? t.common.saving : t.common.save}
         </Button>
       </form>
     </section>
@@ -175,6 +186,7 @@ function AlbumDetailsForm({ album }: { album: AdminAlbum }) {
 }
 
 function AlbumTracks({ album }: { album: AdminAlbum }) {
+  const t = useT();
   const ready = useAdminReady();
   const tracks = useQuery({
     ...adminTracksQuery({ albumId: album.id, limit: ALBUM_TRACKS_LIMIT, offset: 0 }),
@@ -192,34 +204,37 @@ function AlbumTracks({ album }: { album: AdminAlbum }) {
       className: 'w-10 tabular-nums text-muted-foreground',
       cell: (track) => track.trackNumber,
     },
-    { header: 'Title', cell: (track) => <span className="font-medium">{track.title}</span> },
     {
-      header: 'Length',
+      header: t.admin.titleField,
+      cell: (track) => <span className="font-medium">{track.title}</span>,
+    },
+    {
+      header: t.admin.tracks.length,
       optional: true,
       className: 'tabular-nums text-muted-foreground',
       cell: (track) => (track.durationMs === null ? '—' : formatDuration(track.durationMs)),
     },
-    { header: 'Status', cell: (track) => <TrackStatusBadge track={track} /> },
+    { header: t.admin.subscriptions.status, cell: (track) => <TrackStatusBadge track={track} /> },
     {
-      header: 'Audio',
+      header: t.admin.tracks.audio,
       cell: (track) => (
         <FileUpload
           compact
           target={{ kind: 'track-audio', id: track.id }}
-          label={track.status === 'pending' ? 'Upload' : 'Replace'}
-          accessibleName={`Audio for ${track.title}`}
+          label={track.status === 'pending' ? t.admin.tracks.upload : t.admin.tracks.replace}
+          accessibleName={t.admin.tracks.audioFor(track.title)}
         />
       ),
     },
     {
-      header: 'Actions',
+      header: t.admin.actions,
       className: 'w-24 text-right',
       cell: (track) => (
         <div className="flex justify-end gap-1">
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Edit ${track.title}`}
+            aria-label={t.admin.edit(track.title)}
             onClick={() => setEditing(track)}
           >
             <Pencil aria-hidden="true" />
@@ -227,7 +242,7 @@ function AlbumTracks({ album }: { album: AdminAlbum }) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Delete ${track.title}`}
+            aria-label={t.admin.delete(track.title)}
             onClick={() => setDeleting(track)}
           >
             <Trash2 aria-hidden="true" />
@@ -241,15 +256,15 @@ function AlbumTracks({ album }: { album: AdminAlbum }) {
     <section aria-labelledby="album-tracks" className="flex flex-col gap-4 xl:col-span-2">
       <div className="flex items-center justify-between gap-3">
         <h2 id="album-tracks" className="text-lg font-semibold">
-          Tracks
+          {t.admin.nav.tracks}
         </h2>
         <Button className={PRIMARY_BUTTON} onClick={() => setEditing('new')}>
           <Plus aria-hidden="true" />
-          Add track
+          {t.admin.tracks.add}
         </Button>
       </div>
       <DataTable
-        caption={`Tracks of ${album.title}`}
+        caption={t.catalog.albumTracks(album.title)}
         columns={columns}
         rows={items}
         rowKey={(track) => track.id}
@@ -258,16 +273,16 @@ function AlbumTracks({ album }: { album: AdminAlbum }) {
         onRetry={() => void tracks.refetch()}
         empty={{
           icon: ListMusic,
-          title: 'No tracks yet',
-          description: 'Add a track, then upload its audio. It becomes playable once it is ready.',
+          title: t.catalog.noTracks,
+          description: t.admin.tracks.emptyDescription,
         }}
       />
 
       <FormDialog
         open={editing !== null}
         onOpenChange={(open) => (open ? undefined : setEditing(null))}
-        title={editing === 'new' ? 'Add track' : 'Edit track'}
-        description={editing === 'new' ? 'Upload its audio from the track list next.' : undefined}
+        title={editing === 'new' ? t.admin.tracks.add : t.admin.tracks.editTitle}
+        description={editing === 'new' ? t.admin.tracks.addDescription : undefined}
       >
         {editing ? (
           <TrackForm
@@ -282,9 +297,9 @@ function AlbumTracks({ album }: { album: AdminAlbum }) {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
-        title={`Delete ${deleting?.title ?? 'track'}?`}
-        description="The track disappears from the catalog; playlists show it as unavailable."
-        confirmLabel="Delete track"
+        title={t.admin.tracks.deleteTitle(deleting?.title ?? null)}
+        description={t.admin.tracks.deleteDescription}
+        confirmLabel={t.admin.tracks.deleteConfirm}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
@@ -306,6 +321,7 @@ function TrackForm({
   defaultNumber: number;
   onDone: () => void;
 }) {
+  const t = useT();
   const [title, setTitle] = useState(track?.title ?? '');
   const [trackNumber, setTrackNumber] = useState(String(track?.trackNumber ?? defaultNumber));
   const [license, setLicense] = useState(track?.license ?? '');
@@ -315,15 +331,13 @@ function TrackForm({
 
   const number = Number(trackNumber);
   const errors = {
-    title: title.trim() ? null : 'Enter a title.',
+    title: title.trim() ? null : t.admin.titleRequired,
     trackNumber:
-      Number.isInteger(number) && number >= 1 && number <= 999
-        ? null
-        : 'Use a number from 1 to 999.',
+      Number.isInteger(number) && number >= 1 && number <= 999 ? null : t.admin.tracks.numberRange,
     attributionUrl:
       !attributionUrl.trim() || /^https?:\/\/\S+$/i.test(attributionUrl.trim())
         ? null
-        : 'Use a full http(s) URL.',
+        : t.admin.tracks.urlInvalid,
   };
   const invalid = Object.values(errors).some(Boolean);
 
@@ -341,17 +355,17 @@ function TrackForm({
     };
     save.mutate(track ? { id: track.id, body } : { body: { ...body, albumId } }, {
       onSuccess: () => {
-        toast.success(track ? 'Track saved' : 'Track added');
+        toast.success(track ? t.admin.tracks.saved : t.admin.tracks.added);
         onDone();
       },
-      onError: (error) => toast.error(errorMessage(error, "Couldn't save the track.")),
+      onError: (error) => toast.error(errorMessage(error, t.admin.tracks.saveError)),
     });
   };
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
       <TextField
-        label="Title"
+        label={t.admin.titleField}
         value={title}
         onChange={setTitle}
         maxLength={TITLE_MAX}
@@ -359,7 +373,7 @@ function TrackForm({
         error={submitted ? errors.title : null}
       />
       <TextField
-        label="Track number"
+        label={t.admin.tracks.number}
         type="number"
         min={1}
         max={999}
@@ -369,26 +383,26 @@ function TrackForm({
         error={submitted ? errors.trackNumber : null}
       />
       <TextField
-        label="License"
+        label={t.track.license}
         value={license}
         onChange={setLicense}
         maxLength={LICENSE_MAX}
-        hint="For example, CC BY-NC-SA 3.0."
+        hint={t.admin.tracks.licenseHint}
       />
       <TextField
-        label="Attribution URL"
+        label={t.admin.tracks.attributionUrl}
         type="url"
         value={attributionUrl}
         onChange={setAttributionUrl}
-        hint="Where the work is credited."
+        hint={t.admin.tracks.attributionHint}
         error={submitted ? errors.attributionUrl : null}
       />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit" disabled={save.isPending} className={PRIMARY_BUTTON}>
-          {save.isPending ? 'Saving…' : track ? 'Save' : 'Add track'}
+          {save.isPending ? t.common.saving : track ? t.common.save : t.admin.tracks.add}
         </Button>
       </DialogFooter>
     </form>
@@ -396,9 +410,10 @@ function TrackForm({
 }
 
 function AlbumEditorSkeleton() {
+  const t = useT();
   return (
     <div className="flex flex-col gap-6">
-      <LoadingStatus label="Loading album" />
+      <LoadingStatus label={t.catalog.loadingAlbum} />
       <Skeleton className="h-5 w-24" />
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
         <Skeleton className="size-40 rounded-md" />

@@ -6,9 +6,11 @@ import { Slider } from '@/components/ui/slider';
 import { audioEngine } from '@/features/player/audio-engine';
 import { describeDuration, formatDuration } from '@/lib/format';
 import { usePlayerStore } from '@/stores/player.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Position slider with elapsed and total times. Seeks on release, not while dragging. */
 export function SeekBar({ className }: { className?: string }) {
+  const t = useT();
   const currentTimeMs = usePlayerStore((state) => state.currentTimeMs);
   const durationMs = usePlayerStore((state) => state.durationMs);
   const playbackKey = usePlayerStore((state) => state.playbackKey);
@@ -25,8 +27,11 @@ export function SeekBar({ className }: { className?: string }) {
         {formatDuration(shownMs)}
       </span>
       <Slider
-        label="Seek"
-        valueText={`${describeDuration(shownMs)} of ${describeDuration(durationMs)}`}
+        label={t.player.seek}
+        valueText={t.player.seekValue(
+          describeDuration(shownMs, t),
+          describeDuration(durationMs, t),
+        )}
         min={0}
         max={Math.max(1, Math.round(durationMs / 1000))}
         step={1}

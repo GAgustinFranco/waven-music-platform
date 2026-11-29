@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { verifyEmail } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/queries';
 import { EqualizerMark } from './equalizer-mark';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 type Outcome = 'verifying' | 'verified' | 'invalid' | 'failed';
 
@@ -17,6 +18,8 @@ type Outcome = 'verifying' | 'verified' | 'invalid' | 'failed';
  * the link doing a GET, so mail scanners that open links can't use it up.
  */
 export function VerifyEmailView() {
+  const t = useT();
+  const copy = t.auth.verify;
   const params = useSearchParams();
   // Read once: the token is then dropped from the address bar and the history.
   const [token] = useState(() => params.get('token'));
@@ -51,23 +54,23 @@ export function VerifyEmailView() {
           className="text-brand size-12 animate-spin motion-reduce:animate-none"
         />
       ),
-      title: 'Verifying your email…',
-      body: 'This only takes a moment.',
+      title: copy.verifyingTitle,
+      body: copy.verifyingBody,
     },
     verified: {
       icon: <CircleCheck aria-hidden="true" className="text-success size-12" />,
-      title: 'Your email is verified',
-      body: 'Thanks for confirming. You’re all set.',
+      title: copy.verifiedTitle,
+      body: copy.verifiedBody,
     },
     invalid: {
       icon: <CircleX aria-hidden="true" className="text-danger size-12" />,
-      title: 'This link doesn’t work',
-      body: 'It may have expired, or it was already used. If you verified your email before, there’s nothing else to do.',
+      title: copy.invalidTitle,
+      body: copy.invalidBody,
     },
     failed: {
       icon: <CircleX aria-hidden="true" className="text-danger size-12" />,
-      title: 'We couldn’t verify your email',
-      body: 'We can’t reach Waven right now. Open the link from the email again in a few minutes.',
+      title: copy.failedTitle,
+      body: copy.failedBody,
     },
   }[outcome];
 
@@ -87,7 +90,7 @@ export function VerifyEmailView() {
         <p className="text-muted-foreground text-sm">{view.body}</p>
         {outcome === 'verifying' ? null : (
           <Button asChild className="bg-brand text-primary-foreground hover:bg-brand-hover mt-2">
-            <Link href="/">Go to Waven</Link>
+            <Link href="/">{copy.goToWaven}</Link>
           </Button>
         )}
       </section>

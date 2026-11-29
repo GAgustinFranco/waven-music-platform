@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { en } from '@/lib/i18n/messages/en';
+import { es } from '@/lib/i18n/messages/es';
 import { describePlan, planName, validateDisplayName } from './plan';
 
 describe('describePlan', () => {
@@ -6,7 +8,7 @@ describe('describePlan', () => {
   const premium = { maxPlaylists: null, streamQuality: 'high', themes: true } as const;
 
   it('shows the Free usage against the cap', () => {
-    expect(describePlan(free, 3)).toEqual({
+    expect(describePlan(free, 3, en)).toEqual({
       playlists: { label: 'Playlists', value: '3 of 5', count: 3, rest: ' of 5', ratio: 0.6 },
       themes: 'Classic only',
       atLimit: false,
@@ -14,7 +16,7 @@ describe('describePlan', () => {
   });
 
   it('flags the limit and clamps the meter after a downgrade', () => {
-    const plan = describePlan(free, 7);
+    const plan = describePlan(free, 7, en);
     expect(plan.atLimit).toBe(true);
     expect(plan.playlists).toEqual({
       label: 'Playlists',
@@ -26,7 +28,7 @@ describe('describePlan', () => {
   });
 
   it('has no meter for Premium', () => {
-    expect(describePlan(premium, 12)).toEqual({
+    expect(describePlan(premium, 12, en)).toEqual({
       playlists: {
         label: 'Playlists',
         value: '12 (unlimited)',
@@ -40,14 +42,19 @@ describe('describePlan', () => {
   });
 
   it('falls back to the limit while the count is unknown', () => {
-    expect(describePlan(free, null).playlists).toEqual({
+    expect(describePlan(free, null, en).playlists).toEqual({
       label: 'Playlists',
       value: 'Up to 5',
       count: null,
       rest: 'Up to 5',
       ratio: null,
     });
-    expect(describePlan(premium, null).playlists.value).toBe('Unlimited');
+    expect(describePlan(premium, null, en).playlists.value).toBe('Unlimited');
+  });
+
+  it('speaks Spanish', () => {
+    expect(describePlan(free, 3, es).playlists.value).toBe('3 de 5');
+    expect(describePlan(premium, 2, es).themes).toBe('Todos los temas');
   });
 });
 
@@ -60,12 +67,12 @@ describe('planName', () => {
 
 describe('validateDisplayName', () => {
   it('accepts a trimmed name of 1–50 characters', () => {
-    expect(validateDisplayName('  Ada  ')).toBeNull();
-    expect(validateDisplayName('a'.repeat(50))).toBeNull();
+    expect(validateDisplayName('  Ada  ', en)).toBeNull();
+    expect(validateDisplayName('a'.repeat(50), en)).toBeNull();
   });
 
   it('rejects blank and too long names', () => {
-    expect(validateDisplayName('   ')).toMatch(/empty/);
-    expect(validateDisplayName('a'.repeat(51))).toMatch(/50 characters/);
+    expect(validateDisplayName('   ', en)).toMatch(/empty/);
+    expect(validateDisplayName('a'.repeat(51), en)).toMatch(/50 characters/);
   });
 });

@@ -3,13 +3,14 @@ import { axisMonth, isEmptySeries, longMonth, shortDay, summarize } from './char
 
 describe('date labels', () => {
   it('formats UTC days and months', () => {
-    expect(shortDay('2026-11-03')).toBe('Nov 3');
-    expect(longMonth('2026-11')).toBe('Nov 2026');
+    expect(shortDay('2026-11-03', 'en')).toBe('Nov 3');
+    expect(longMonth('2026-11', 'en')).toBe('Nov 2026');
+    expect(shortDay('2026-11-03', 'es')).toBe('3 nov');
   });
 
   it('adds the year to January on the axis', () => {
-    expect(axisMonth('2026-12')).toBe('Dec');
-    expect(axisMonth('2027-01')).toBe('Jan 27');
+    expect(axisMonth('2026-12', 'en')).toBe('Dec');
+    expect(axisMonth('2027-01', 'en')).toBe('Jan 27');
   });
 });
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useUpdateMe } from '@/features/profile/use-update-me';
 import type { Me } from '@/lib/api/client';
 import { BACKDROP_OPTIONS, type Backdrop, type Theme, THEME_OPTIONS } from '@/lib/theme';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const CARD =
   'bg-surface flex flex-col gap-5 rounded-lg p-5 sm:p-6 lg:col-span-2 border border-transparent transition-[border-color,box-shadow] duration-200 ease-standard hover:border-foreground/12 hover:shadow-lg hover:shadow-black/30 focus-within:border-foreground/12';
@@ -18,6 +19,7 @@ const CARD =
  * themes locked and a link to Premium; saving is instant.
  */
 export function AppearanceCard({ me }: { me: Me }) {
+  const t = useT();
   const id = useId();
   const premium = me.plan === 'premium';
   const update = useUpdateMe();
@@ -25,7 +27,7 @@ export function AppearanceCard({ me }: { me: Me }) {
 
   const save = (changes: { theme?: Theme; backdrop?: Backdrop }) => {
     update.mutate(changes, {
-      onError: () => toast.error('Couldn’t change the theme. Try again.'),
+      onError: () => toast.error(t.appearance.saveError),
     });
   };
 
@@ -33,7 +35,7 @@ export function AppearanceCard({ me }: { me: Me }) {
     <section aria-labelledby={`${id}-title`} className={CARD}>
       <div className="flex flex-wrap items-center gap-3">
         <h2 id={`${id}-title`} className="text-xl font-semibold">
-          Appearance
+          {t.appearance.title}
         </h2>
         <span className="bg-brand/15 text-brand inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
           <Gem aria-hidden="true" className="size-3.5" />
@@ -41,8 +43,8 @@ export function AppearanceCard({ me }: { me: Me }) {
         </span>
       </div>
       <p className="text-muted-foreground max-w-2xl text-sm">
-        Pick the colors of Waven. Type, sizes and layout stay the same.
-        {premium ? null : ' On the Free plan Waven uses Midnight Violet.'}
+        {t.appearance.description}
+        {premium ? null : ` ${t.appearance.freeNote}`}
       </p>
 
       <div
@@ -72,7 +74,9 @@ export function AppearanceCard({ me }: { me: Me }) {
               <span className="flex items-start justify-between gap-2">
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold">{option.name}</span>
-                  <span className="text-muted-foreground truncate text-xs">{option.note}</span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {t.appearance.themeNotes[option.id]}
+                  </span>
                 </span>
                 {selected ? (
                   <Check aria-hidden="true" className="text-brand size-4 shrink-0" />
@@ -80,7 +84,7 @@ export function AppearanceCard({ me }: { me: Me }) {
                   <Lock aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
                 ) : null}
               </span>
-              {locked ? <span className="sr-only">Premium only</span> : null}
+              {locked ? <span className="sr-only">{t.appearance.premiumOnly}</span> : null}
             </button>
           );
         })}
@@ -88,7 +92,7 @@ export function AppearanceCard({ me }: { me: Me }) {
 
       <div className="flex flex-col gap-2">
         <p id={`${id}-backdrop`} className="text-sm font-semibold">
-          Backdrop
+          {t.appearance.backdrop}
         </p>
         <div role="radiogroup" aria-labelledby={`${id}-backdrop`} className="flex flex-wrap gap-2">
           {BACKDROP_OPTIONS.map((option) => {
@@ -110,7 +114,7 @@ export function AppearanceCard({ me }: { me: Me }) {
                 }
               >
                 {locked ? <Lock aria-hidden="true" className="size-3.5" /> : null}
-                {option.name}
+                {t.appearance.backdrops[option.id]}
               </button>
             );
           })}
@@ -119,16 +123,14 @@ export function AppearanceCard({ me }: { me: Me }) {
 
       {premium ? null : (
         <div className="bg-surface-2 flex flex-col gap-3 rounded-md p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            Unlock 7 themes, the Soft glow and Ambient backdrops and the Dynamic theme.
-          </p>
+          <p className="text-sm">{t.appearance.upsell}</p>
           <Button
             asChild
             className="bg-brand text-primary-foreground hover:bg-brand-hover shrink-0"
           >
             <Link href="/premium">
               <Gem aria-hidden="true" />
-              See Premium
+              {t.library.seePremium}
             </Link>
           </Button>
         </div>

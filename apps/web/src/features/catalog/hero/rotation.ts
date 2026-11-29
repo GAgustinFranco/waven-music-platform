@@ -59,13 +59,15 @@ export function heroDesignForVisit(
   return design;
 }
 
-/** Local greeting for the hero title. */
-export function greeting(hour: number): string {
+export type Greeting = 'morning' | 'afternoon' | 'evening';
+
+/** Local part of the day for the hero greeting (translated by the view). */
+export function greeting(hour: number): Greeting {
   if (hour >= 5 && hour < 12) {
-    return 'Good morning';
+    return 'morning';
   }
   if (hour >= 12 && hour < 19) {
-    return 'Good afternoon';
+    return 'afternoon';
   }
-  return 'Good evening';
+  return 'evening';
 }

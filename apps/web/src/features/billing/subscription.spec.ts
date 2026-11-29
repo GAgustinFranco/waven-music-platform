@@ -7,6 +7,7 @@ import {
   planFeatures,
   priceFormat,
 } from './subscription';
+import { en } from '@/lib/i18n/messages/en';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 
@@ -24,8 +25,8 @@ const subscription = (overrides: Partial<Subscription>): Subscription => ({
 
 describe('formatPrice', () => {
   it('drops decimals for whole amounts', () => {
-    expect(formatPrice(2999, 'ARS')).toBe('ARS 2,999');
-    expect(formatPrice(2999.5, 'ARS')).toBe('ARS 2,999.50');
+    expect(formatPrice(2999, 'ARS', 'en')).toBe('ARS 2,999');
+    expect(formatPrice(2999.5, 'ARS', 'en')).toBe('ARS 2,999.50');
   });
 });
 
@@ -33,7 +34,7 @@ describe('priceFormat', () => {
   it('matches formatPrice, so the animated amount reads the same', () => {
     for (const amount of [0, 2999, 2999.5]) {
       const number = new Intl.NumberFormat('en-US', priceFormat(amount)).format(amount);
-      expect(`ARS ${number}`).toBe(formatPrice(amount, 'ARS'));
+      expect(`ARS ${number}`).toBe(formatPrice(amount, 'ARS', 'en'));
     }
   });
 });
@@ -59,7 +60,7 @@ describe('checkoutOutcome', () => {
 
 describe('describeSubscription', () => {
   it('shows the renewal date of an active subscription', () => {
-    expect(describeSubscription(subscription({}), NOW)).toMatchObject({
+    expect(describeSubscription(subscription({}), en, 'en', NOW)).toMatchObject({
       label: 'Active',
       tone: 'success',
       detail: 'Renews on December 21, 2026.',
@@ -68,34 +69,45 @@ describe('describeSubscription', () => {
   });
 
   it('says a onetime pass does not renew', () => {
-    expect(describeSubscription(subscription({ mode: 'onetime' }), NOW).detail).toBe(
+    expect(describeSubscription(subscription({ mode: 'onetime' }), en, 'en', NOW).detail).toBe(
       'Premium until December 21, 2026. It doesn’t renew.',
     );
   });
 
   it('keeps Premium after cancelling until the period ends', () => {
-    expect(describeSubscription(subscription({ status: 'cancelled' }), NOW)).toMatchObject({
+    expect(
+      describeSubscription(subscription({ status: 'cancelled' }), en, 'en', NOW),
+    ).toMatchObject({
       label: 'Cancelled',
       detail: 'You keep Premium until December 21, 2026.',
       cancellable: false,
     });
     expect(
-      describeSubscription(subscription({ status: 'cancelled', currentPeriodEnd: null }), NOW)
-        .detail,
+      describeSubscription(
+        subscription({ status: 'cancelled', currentPeriodEnd: null }),
+        en,
+        'en',
+        NOW,
+      ).detail,
     ).toBe('You’re on the Free plan.');
   });
 
   it('lets a pending checkout be cancelled', () => {
     expect(
-      describeSubscription(subscription({ status: 'pending', currentPeriodEnd: null }), NOW),
+      describeSubscription(
+        subscription({ status: 'pending', currentPeriodEnd: null }),
+        en,
+        'en',
+        NOW,
+      ),
     ).toMatchObject({ label: 'Waiting for payment', cancellable: true });
   });
 });
 
 describe('planFeatures', () => {
   it('lists theme switching as the Premium difference, with 320 kbps on both plans', () => {
-    const free = planFeatures({ maxPlaylists: 5, streamQuality: 'high', themes: false });
-    const premium = planFeatures({ maxPlaylists: null, streamQuality: 'high', themes: true });
+    const free = planFeatures({ maxPlaylists: 5, streamQuality: 'high', themes: false }, en);
+    const premium = planFeatures({ maxPlaylists: null, streamQuality: 'high', themes: true }, en);
 
     expect(free).toEqual([
       'Up to 5 playlists',

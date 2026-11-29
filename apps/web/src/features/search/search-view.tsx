@@ -25,11 +25,12 @@ import {
   type SearchResults,
   type SearchType,
 } from '@/lib/api/search';
-import { pluralize, releaseYear } from '@/lib/format';
+import { releaseYear } from '@/lib/format';
 import { DURATION, EASE_STANDARD } from '@/lib/motion';
 import { usePlayerStore } from '@/stores/player.store';
 import { SEARCH_SOURCE } from './source';
 import { TopResultCard } from './top-result-card';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Long enough to skip most keystrokes, short enough to feel instant. */
 const DEBOUNCE_MS = 250;
@@ -38,12 +39,7 @@ const ALL_TRACKS = 4;
 /** Delay between result sections as they come in. */
 const SECTION_STAGGER_S = 0.06;
 
-const TYPE_LABELS: Record<SearchType, string> = {
-  all: 'All',
-  track: 'Songs',
-  album: 'Albums',
-  artist: 'Artists',
-};
+const TYPES: readonly SearchType[] = ['all', 'track', 'album', 'artist'];
 
 /**
  * Search as you type (US-10). The URL (`?q=&type=`) is the source of truth, so
@@ -51,6 +47,7 @@ const TYPE_LABELS: Record<SearchType, string> = {
  * with `replace` so typing does not fill the back stack.
  */
 export function SearchView() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const urlQuery = params.get('q') ?? '';
@@ -87,7 +84,7 @@ export function SearchView() {
 
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20">
-      <h1 className="sr-only">Search</h1>
+      <h1 className="sr-only">{t.nav.search}</h1>
       <div className="flex flex-col gap-4">
         <form
           role="search"
@@ -97,7 +94,7 @@ export function SearchView() {
           }}
         >
           <label htmlFor={inputId} className="sr-only">
-            What do you want to listen to?
+            {t.search.placeholder}
           </label>
           <div className="relative max-w-xl">
             <Search
@@ -112,7 +109,7 @@ export function SearchView() {
               autoComplete="off"
               spellCheck={false}
               enterKeyHint="search"
-              placeholder="What do you want to listen to?"
+              placeholder={t.search.placeholder}
               onChange={(event) => {
                 const value = event.target.value;
                 setInput(value);
@@ -124,8 +121,8 @@ export function SearchView() {
           </div>
         </form>
 
-        <div role="group" aria-label="Filter results" className="flex flex-wrap gap-2">
-          {(Object.keys(TYPE_LABELS) as SearchType[]).map((option) => (
+        <div role="group" aria-label={t.search.filter} className="flex flex-wrap gap-2">
+          {TYPES.map((option) => (
             <button
               key={option}
               type="button"
@@ -138,7 +135,7 @@ export function SearchView() {
                   : 'bg-surface-2 text-foreground hover:bg-elevated',
               )}
             >
-              {TYPE_LABELS[option]}
+              {t.search.types[option]}
             </button>
           ))}
         </div>
@@ -147,8 +144,8 @@ export function SearchView() {
       {q === '' ? (
         <EmptyState
           icon={Search}
-          title="Search Waven"
-          description="Find tracks, albums and artists. Accents and small typos are fine."
+          title={t.search.emptyTitle}
+          description={t.search.emptyDescription}
         >
           <PaletteHint />
         </EmptyState>
@@ -156,7 +153,7 @@ export function SearchView() {
         <ErrorState onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       ) : !data ? (
         <>
-          <LoadingStatus label={`Searching for ${q}`} />
+          <LoadingStatus label={t.search.searching(q)} />
           <ResultsSkeleton type={type} />
         </>
       ) : (
@@ -185,21 +182,23 @@ function Results({
   type: SearchType;
   settled: boolean;
 }) {
+  const t = useT();
   const playQueue = usePlayerStore((state) => state.playQueue);
   const { tracks, albums, artists, topResult } = results;
   const shownTracks = type === 'all' ? tracks.slice(0, ALL_TRACKS) : tracks;
   const liked = useLikedSet(shownTracks.map((track) => track.id));
   const count = tracks.length + albums.length + artists.length;
-  const topTrack = topResult?.type === 'track' ? tracks.find((t) => t.id === topResult.id) : null;
+  const topTrack =
+    topResult?.type === 'track' ? tracks.find((track) => track.id === topResult.id) : null;
   // Playing the top song queues the other results after it.
   const topQueue = useMemo<Track[]>(
-    () => (topTrack ? [topTrack, ...tracks.filter((t) => t.id !== topTrack.id)] : []),
+    () => (topTrack ? [topTrack, ...tracks.filter((track) => track.id !== topTrack.id)] : []),
     [topTrack, tracks],
   );
 
   const announcement = settled ? (
     <p role="status" className="sr-only">
-      {count === 0 ? `No results for ${q}` : `${pluralize(count, 'result')} for ${q}`}
+      {t.search.announce(count, q)}
     </p>
   ) : null;
 
@@ -209,8 +208,8 @@ function Results({
         {announcement}
         <EmptyState
           icon={SearchX}
-          title={`No results found for “${q}”`}
-          description="Check the spelling, or try fewer or different keywords."
+          title={t.search.noResults(q)}
+          description={t.search.noResultsDescription}
         />
       </>
     );
@@ -218,8 +217,8 @@ function Results({
 
   const songs =
     shownTracks.length > 0 ? (
-      <Section id="search-songs" title="Songs">
-        <TrackList label="Songs">
+      <Section id="search-songs" title={t.search.types.track}>
+        <TrackList label={t.search.types.track}>
           {shownTracks.map((track, index) => (
             <TrackRow
               key={track.id}
@@ -243,7 +242,7 @@ function Results({
   const blocks: ReactNode[] = [
     type === 'all' && topResult ? (
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Section id="search-top" title="Top result">
+        <Section id="search-top" title={t.search.topResult}>
           <TopResultCard top={topResult} results={results} queue={topQueue} />
         </Section>
         {songs}
@@ -252,14 +251,14 @@ function Results({
       songs
     ),
     artists.length > 0 ? (
-      <Section id="search-artists" title="Artists">
-        <MediaGrid label="Artists">
+      <Section id="search-artists" title={t.search.types.artist}>
+        <MediaGrid label={t.search.types.artist}>
           {artists.map((artist) => (
             <li key={artist.id}>
               <MediaCard
                 href={`/artists/${artist.id}`}
                 title={artist.name}
-                subtitle="Artist"
+                subtitle={t.catalog.artist}
                 image={artist.image}
                 shape="round"
               />
@@ -269,8 +268,8 @@ function Results({
       </Section>
     ) : null,
     albums.length > 0 ? (
-      <Section id="search-albums" title="Albums">
-        <MediaGrid label="Albums">
+      <Section id="search-albums" title={t.search.types.album}>
+        <MediaGrid label={t.search.types.album}>
           {albums.map((album) => (
             <li key={album.id}>
               <MediaCard
@@ -318,11 +317,12 @@ function Reveal({ index, children }: { index: number; children: ReactNode }) {
 
 /** Points to the command palette, which searches from any page. */
 function PaletteHint() {
+  const t = useT();
   const mod = useModKey();
   return (
     <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-      Tip: press <Kbd>{mod}</Kbd>
-      <Kbd>K</Kbd> on any page to search
+      {t.search.tipBefore} <Kbd>{mod}</Kbd>
+      <Kbd>K</Kbd> {t.search.tipAfter}
     </p>
   );
 }

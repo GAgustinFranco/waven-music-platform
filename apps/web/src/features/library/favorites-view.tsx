@@ -17,15 +17,16 @@ import { Button } from '@/components/ui/button';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import type { Track } from '@/lib/api/catalog';
 import { favoritesQuery } from '@/lib/api/library';
-import { pluralize } from '@/lib/format';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { GhostMosaic } from './ghost-mosaic';
 import { useLikedSet } from './use-liked';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const SOURCE: PlaySource = { context: 'favorites', id: null };
 
 /** Liked Songs (US-12), newest first, 50 at a time. */
 export function FavoritesView() {
+  const t = useT();
   const ready = useSessionReady();
   const query = useInfiniteQuery({ ...favoritesQuery(), enabled: ready });
   const playQueue = usePlayerStore((state) => state.playQueue);
@@ -47,7 +48,7 @@ export function FavoritesView() {
   if (query.isPending) {
     return (
       <>
-        <LoadingStatus label="Loading Liked Songs" />
+        <LoadingStatus label={t.library.loadingLiked} />
         <DominantHeaderSkeleton />
         <div className="px-gutter lg:px-gutter-lg pt-6">
           <TrackListSkeleton count={8} />
@@ -66,29 +67,34 @@ export function FavoritesView() {
 
   return (
     <>
-      <title>Liked Songs · Waven</title>
+      <title>{`${t.library.likedSongs} · Waven`}</title>
       <DominantHeader
-        kind="Playlist"
-        title="Liked Songs"
+        kind={t.library.playlist}
+        title={t.library.likedSongs}
         image={null}
         dominantColor={null}
         cover={<LikedSongsCover className={COVER_CLASS} />}
         play={
           tracks.length > 0 ? (
-            <PlayCollectionButton tracks={tracks} source={SOURCE} label="Liked Songs" size="sm" />
+            <PlayCollectionButton
+              tracks={tracks}
+              source={SOURCE}
+              label={t.library.likedSongs}
+              size="sm"
+            />
           ) : null
         }
       >
-        <p>{pluralize(total, 'track')}</p>
+        <p>{t.count.tracks(total)}</p>
       </DominantHeader>
 
       <div className="px-gutter lg:px-gutter-lg flex flex-col gap-4 pt-6">
         {items.length > 0 ? (
           <>
             {tracks.length > 0 ? (
-              <PlayCollectionButton tracks={tracks} source={SOURCE} label="Liked Songs" />
+              <PlayCollectionButton tracks={tracks} source={SOURCE} label={t.library.likedSongs} />
             ) : null}
-            <TrackList label="Liked Songs">
+            <TrackList label={t.library.likedSongs}>
               {items.map((item, index) => (
                 <TrackRow
                   key={item.track.id}
@@ -115,7 +121,7 @@ export function FavoritesView() {
                 disabled={query.isFetchingNextPage}
                 onClick={() => void query.fetchNextPage()}
               >
-                {query.isFetchingNextPage ? 'Loading…' : 'Show more'}
+                {query.isFetchingNextPage ? t.common.loading : t.common.showMore}
               </Button>
             ) : null}
           </>
@@ -123,11 +129,11 @@ export function FavoritesView() {
           <EmptyState
             icon={Heart}
             backdrop={<GhostMosaic />}
-            title="Songs you like will appear here"
-            description="Save songs by tapping the heart icon."
+            title={t.library.likedEmpty}
+            description={t.library.likedEmptyDescription}
           >
             <Button asChild variant="secondary">
-              <Link href="/">Find songs</Link>
+              <Link href="/">{t.library.findSongs}</Link>
             </Button>
           </EmptyState>
         )}

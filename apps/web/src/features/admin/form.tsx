@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { FIELD } from './table';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface TextFieldProps {
   label: string;
@@ -125,6 +126,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
 }: ConfirmDialogProps) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -132,10 +134,10 @@ export function ConfirmDialog({
         <DialogDescription>{description}</DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
+            <Button variant="ghost">{t.common.cancel}</Button>
           </DialogClose>
           <Button variant="destructive" disabled={pending} onClick={onConfirm}>
-            {pending ? 'Deleting…' : confirmLabel}
+            {pending ? t.common.deleting : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

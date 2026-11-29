@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { CoverImage } from '@/components/catalog/cover-image';
 import type { Track } from '@/lib/api/catalog';
 import { usePlayerStore } from '@/stores/player.store';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 interface NowPlayingProps {
   track: Track;
@@ -19,6 +20,7 @@ interface NowPlayingProps {
 
 /** Cover, title and artist of the current track. */
 export function NowPlaying({ track, links = true, layoutId, wrapCover }: NowPlayingProps) {
+  const t = useT();
   const error = usePlayerStore((state) => state.error);
   const cover = (
     <motion.div layoutId={layoutId} className="size-12 shrink-0 lg:size-14">
@@ -41,7 +43,7 @@ export function NowPlaying({ track, links = true, layoutId, wrapCover }: NowPlay
           <p className="truncate text-sm font-medium">{track.title}</p>
         )}
         {error ? (
-          <p className="text-danger truncate text-xs">{error}</p>
+          <p className="text-danger truncate text-xs">{t.player.errors[error]}</p>
         ) : links ? (
           <Link
             href={`/artists/${track.artist.id}`}

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import type { PlaylistDetail } from '@/lib/api/library';
 import { useDeletePlaylist, useUpdatePlaylist } from './mutations';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const NAME_MAX = 100;
 const DESCRIPTION_MAX = 300;
@@ -38,6 +39,7 @@ export function EditPlaylistDialog({ playlist, open, onOpenChange }: DialogProps
 }
 
 function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDone: () => void }) {
+  const t = useT();
   const id = useId();
   const [name, setName] = useState(playlist.name);
   const [description, setDescription] = useState(playlist.description ?? '');
@@ -53,7 +55,7 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
       { name: trimmed, description: description.trim() || null },
       {
         onSuccess: () => {
-          toast.success('Playlist saved');
+          toast.success(t.library.saved);
           onDone();
         },
       },
@@ -62,11 +64,11 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <DialogTitle>Edit details</DialogTitle>
-      <DialogDescription>Playlists are private: only you can see them.</DialogDescription>
+      <DialogTitle>{t.library.editDetails}</DialogTitle>
+      <DialogDescription>{t.library.privateNote}</DialogDescription>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-name`} className="text-sm font-medium">
-          Name
+          {t.library.name}
         </label>
         <input
           id={`${id}-name`}
@@ -80,13 +82,14 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
         />
         {trimmed ? null : (
           <p id={`${id}-name-error`} className="text-danger text-sm">
-            A playlist needs a name.
+            {t.library.nameRequired}
           </p>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-description`} className="text-sm font-medium">
-          Description <span className="text-muted-foreground font-normal">(optional)</span>
+          {t.library.description}{' '}
+          <span className="text-muted-foreground font-normal">{t.common.optional}</span>
         </label>
         <textarea
           id={`${id}-description`}
@@ -99,13 +102,13 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
       </div>
       {update.isError ? (
         <p role="alert" className="text-danger text-sm">
-          Couldn&apos;t save the changes. Try again.
+          {t.library.saveError}
         </p>
       ) : null}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="ghost">
-            Cancel
+            {t.common.cancel}
           </Button>
         </DialogClose>
         <Button
@@ -113,7 +116,7 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
           disabled={!trimmed || update.isPending}
           className="bg-brand text-primary-foreground hover:bg-brand-hover"
         >
-          {update.isPending ? 'Saving…' : 'Save'}
+          {update.isPending ? t.common.saving : t.common.save}
         </Button>
       </DialogFooter>
     </form>
@@ -121,26 +124,24 @@ function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDo
 }
 
 export function DeletePlaylistDialog({ playlist, open, onOpenChange }: DialogProps) {
+  const t = useT();
   const remove = useDeletePlaylist(playlist.id);
   const router = useRouter();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog">
-        <DialogTitle>Delete {playlist.name}?</DialogTitle>
-        <DialogDescription>
-          This removes the playlist and its track list. The tracks stay in the catalog. This
-          can&apos;t be undone.
-        </DialogDescription>
+        <DialogTitle>{t.library.deleteTitle(playlist.name)}</DialogTitle>
+        <DialogDescription>{t.library.deleteDescription}</DialogDescription>
         {remove.isError ? (
           <p role="alert" className="text-danger text-sm">
-            Couldn&apos;t delete the playlist. Try again.
+            {t.library.deleteError}
           </p>
         ) : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="ghost">
-              Cancel
+              {t.common.cancel}
             </Button>
           </DialogClose>
           <Button
@@ -150,13 +151,13 @@ export function DeletePlaylistDialog({ playlist, open, onOpenChange }: DialogPro
             onClick={() =>
               remove.mutate(undefined, {
                 onSuccess: () => {
-                  toast.success(`Deleted ${playlist.name}`);
+                  toast.success(t.library.deleted(playlist.name));
                   router.push('/library');
                 },
               })
             }
           >
-            {remove.isPending ? 'Deleting…' : 'Delete'}
+            {remove.isPending ? t.common.deleting : t.common.delete}
           </Button>
         </DialogFooter>
       </DialogContent>

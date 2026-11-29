@@ -12,9 +12,11 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
 import { useCheckout } from './mutations';
 import { planFeatures, priceFormat } from './subscription';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Plans page (US-14): compares Free and Premium and starts the Mercado Pago checkout. */
 export function PremiumView() {
+  const t = useT();
   const ready = useSessionReady();
   const plans = useQuery({ ...plansQuery(), enabled: ready });
   const status = useQuery({ ...billingStatusQuery(), enabled: ready });
@@ -27,7 +29,7 @@ export function PremiumView() {
       <div className="px-gutter lg:px-gutter-lg pt-20">
         <ErrorState
           as="h1"
-          title="We couldn't load the plans"
+          title={t.billing.plansError}
           onRetry={() => {
             void plans.refetch();
             void status.refetch();
@@ -48,11 +50,9 @@ export function PremiumView() {
           <Gem aria-hidden="true" className="size-4" />
           Waven Premium
         </p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Listen without limits</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t.billing.headline}</h1>
         <p className="text-muted-foreground">
-          {recurring
-            ? 'A monthly subscription paid with Mercado Pago. Cancel anytime and keep Premium until the end of the paid month.'
-            : 'One payment with Mercado Pago gives you 30 days of Premium. It doesn’t renew by itself.'}
+          {recurring ? t.billing.introRecurring : t.billing.introOnetime}
         </p>
       </header>
 
@@ -68,9 +68,7 @@ export function PremiumView() {
         ))}
       </div>
 
-      <p className="text-muted-foreground max-w-2xl text-sm">
-        Payments run in the Mercado Pago sandbox: use a test buyer account, never a real card.
-      </p>
+      <p className="text-muted-foreground max-w-2xl text-sm">{t.billing.sandboxNote}</p>
     </div>
   );
 }
@@ -83,9 +81,11 @@ interface PlanCardProps {
 }
 
 function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProps) {
+  const t = useT();
   const id = useId();
   const premium = plan.id === 'premium';
-  const period = plan.amount === 0 ? null : ` / ${recurring ? 'month' : '30 days'}`;
+  const period =
+    plan.amount === 0 ? null : ` / ${recurring ? t.billing.perMonth : t.billing.perThirtyDays}`;
 
   return (
     <section
@@ -109,13 +109,13 @@ function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProp
         </div>
         {current ? (
           <span className="bg-surface-2 text-foreground rounded-full px-3 py-1 text-xs font-semibold">
-            Your plan
+            {t.profile.yourPlan}
           </span>
         ) : null}
       </div>
 
       <ul className="flex flex-col gap-2 text-sm">
-        {planFeatures(plan.limits).map((feature) => (
+        {planFeatures(plan.limits, t).map((feature) => (
           <li key={feature} className="flex items-center gap-2">
             <Check aria-hidden="true" className="text-success size-4 shrink-0" />
             {feature}
@@ -135,6 +135,7 @@ function PremiumAction({
   current: boolean;
   subscriptionStatus: string | null;
 }) {
+  const t = useT();
   const checkout = useCheckout();
   // The mutation stays pending while the browser leaves for Mercado Pago.
   const busy = checkout.isPending || checkout.isSuccess;
@@ -147,15 +148,15 @@ function PremiumAction({
   if (open) {
     const note =
       subscriptionStatus === 'pending'
-        ? 'A checkout is waiting for Mercado Pago’s confirmation.'
+        ? t.billing.notePending
         : subscriptionStatus === 'paused'
-          ? 'Your subscription is paused in Mercado Pago.'
-          : 'You’re on Premium.';
+          ? t.billing.notePaused
+          : t.billing.noteActive;
     return (
       <div className="mt-auto flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">{note}</p>
         <Button asChild variant="secondary">
-          <Link href="/profile">Manage subscription</Link>
+          <Link href="/profile">{t.billing.manage}</Link>
         </Button>
       </div>
     );
@@ -170,12 +171,12 @@ function PremiumAction({
       {busy ? (
         <>
           <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-          Opening Mercado Pago…
+          {t.billing.opening}
         </>
       ) : (
         <>
           <Gem aria-hidden="true" />
-          {current ? 'Subscribe again' : 'Get Premium'}
+          {current ? t.billing.subscribeAgain : t.billing.getPremium}
         </>
       )}
     </Button>
@@ -184,9 +185,10 @@ function PremiumAction({
 
 /** Same boxes as the loaded page, so nothing shifts when it arrives. */
 function PremiumSkeleton() {
+  const t = useT();
   return (
     <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20" aria-busy="true">
-      <LoadingStatus label="Loading the plans" />
+      <LoadingStatus label={t.billing.loadingPlans} />
       <div className="flex max-w-2xl flex-col gap-2">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-10 w-80 max-w-full" />

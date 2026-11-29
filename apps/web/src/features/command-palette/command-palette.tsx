@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { CornerDownLeft, Play, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { CoverImage } from '@/components/catalog/cover-image';
@@ -13,10 +13,10 @@ import { SEARCH_SOURCE } from '@/features/search/source';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { meQuery } from '@/lib/api/queries';
 import { MAX_QUERY_LENGTH, normalizeQuery, searchHref, searchQuery } from '@/lib/api/search';
-import { pluralize } from '@/lib/format';
 import { usePlayerStore } from '@/stores/player.store';
 import { filterActions, isPaletteShortcut, PALETTE_ACTIONS } from './actions';
 import { setPaletteOpen, useModKey, usePaletteOpen } from './palette-state';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Same pace as the search page: skips most keystrokes, still feels instant. */
 const DEBOUNCE_MS = 250;
@@ -29,6 +29,7 @@ const MAX_MEDIA = 3;
  * Enter picks, Esc closes and focus goes back where it was (or to the new page).
  */
 export function CommandPalette() {
+  const t = useT();
   const open = usePaletteOpen();
   const router = useRouter();
   const [input, setInput] = useState('');
@@ -68,7 +69,16 @@ export function CommandPalette() {
   const results = q === '' ? undefined : search.data;
   const playQueue = usePlayerStore((state) => state.playQueue);
 
-  const actions = filterActions(PALETTE_ACTIONS, input, me?.role === 'admin');
+  const localized = useMemo(
+    () =>
+      PALETTE_ACTIONS.map((action) => ({
+        ...action,
+        label: t.palette.actions[action.id],
+        keywords: [action.label, ...action.keywords],
+      })),
+    [t],
+  );
+  const actions = filterActions(localized, input, me?.role === 'admin');
   const tracks = results?.tracks.slice(0, MAX_TRACKS) ?? [];
   const artists = results?.artists.slice(0, MAX_MEDIA) ?? [];
   const albums = results?.albums.slice(0, MAX_MEDIA) ?? [];
@@ -117,9 +127,9 @@ export function CommandPalette() {
             'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150',
           )}
         >
-          <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t.palette.title}</DialogPrimitive.Title>
           <Command
-            label="Search Waven or jump to a page"
+            label={t.palette.label}
             shouldFilter={false}
             loop
             value={selected}
@@ -135,8 +145,8 @@ export function CommandPalette() {
                   clearTimeout(timer.current);
                   timer.current = setTimeout(() => setQuery(value), DEBOUNCE_MS);
                 }}
-                placeholder="Search songs, albums, artists or pages"
-                aria-label="Search songs, albums, artists or pages"
+                placeholder={t.palette.placeholder}
+                aria-label={t.palette.placeholder}
                 spellCheck={false}
                 className="placeholder:text-muted-foreground h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
               />
@@ -146,7 +156,7 @@ export function CommandPalette() {
             </div>
 
             <p role="status" className="sr-only">
-              {settled ? (count === 0 ? `No results for ${q}` : pluralize(count, 'result')) : ''}
+              {settled ? (count === 0 ? t.palette.noResults(q) : t.count.results(count)) : ''}
             </p>
 
             <Command.List
@@ -159,17 +169,19 @@ export function CommandPalette() {
             >
               {typed && q !== '' && !results && search.isFetching ? (
                 <Command.Loading>
-                  <p className="text-muted-foreground px-3 py-6 text-center text-sm">Searching…</p>
+                  <p className="text-muted-foreground px-3 py-6 text-center text-sm">
+                    {t.palette.searching}
+                  </p>
                 </Command.Loading>
               ) : null}
               {typed && settled && count === 0 && actions.length === 0 ? (
                 <p className="text-muted-foreground px-3 py-6 text-center text-sm">
-                  No results for “{q}”
+                  {t.search.noResults(q)}
                 </p>
               ) : null}
 
               {tracks.length > 0 ? (
-                <Command.Group heading="Songs">
+                <Command.Group heading={t.search.types.track}>
                   {tracks.map((track, index) => (
                     <PaletteItem
                       key={track.id}
@@ -182,7 +194,7 @@ export function CommandPalette() {
                         <CoverImage image={track.album.cover} sizes="40px" className="size-full" />
                       }
                       title={track.title}
-                      subtitle={`Song · ${track.artist.name}`}
+                      subtitle={`${t.search.song} · ${track.artist.name}`}
                       hint={<Play aria-hidden="true" className="size-4" />}
                     />
                   ))}
@@ -190,7 +202,7 @@ export function CommandPalette() {
               ) : null}
 
               {artists.length > 0 ? (
-                <Command.Group heading="Artists">
+                <Command.Group heading={t.search.types.artist}>
                   {artists.map((artist) => (
                     <PaletteItem
                       key={artist.id}
@@ -205,14 +217,14 @@ export function CommandPalette() {
                         />
                       }
                       title={artist.name}
-                      subtitle="Artist"
+                      subtitle={t.catalog.artist}
                     />
                   ))}
                 </Command.Group>
               ) : null}
 
               {albums.length > 0 ? (
-                <Command.Group heading="Albums">
+                <Command.Group heading={t.search.types.album}>
                   {albums.map((album) => (
                     <PaletteItem
                       key={album.id}
@@ -220,14 +232,14 @@ export function CommandPalette() {
                       onSelect={() => go(`/albums/${album.id}`)}
                       media={<CoverImage image={album.cover} sizes="40px" className="size-full" />}
                       title={album.title}
-                      subtitle={`Album · ${album.artist.name}`}
+                      subtitle={`${t.catalog.album} · ${album.artist.name}`}
                     />
                   ))}
                 </Command.Group>
               ) : null}
 
               {actions.length > 0 ? (
-                <Command.Group heading={typed ? 'Pages' : 'Go to'}>
+                <Command.Group heading={typed ? t.palette.pages : t.palette.goTo}>
                   {actions.map((action) => (
                     <PaletteItem
                       key={action.id}
@@ -245,7 +257,7 @@ export function CommandPalette() {
               ) : null}
 
               {typed ? (
-                <Command.Group heading="Search">
+                <Command.Group heading={t.nav.search}>
                   <PaletteItem
                     value="search-all"
                     onSelect={() => go(searchHref(input, 'all'))}
@@ -254,7 +266,7 @@ export function CommandPalette() {
                         <Search aria-hidden="true" className="size-5" />
                       </span>
                     }
-                    title={`See all results for “${normalizeQuery(input)}”`}
+                    title={t.palette.seeAll(normalizeQuery(input))}
                   />
                 </Command.Group>
               ) : null}
@@ -307,6 +319,7 @@ function PaletteItem({
 }
 
 function PaletteFooter() {
+  const t = useT();
   const mod = useModKey();
   return (
     <div
@@ -314,13 +327,13 @@ function PaletteFooter() {
       className="border-border text-muted-foreground hidden items-center gap-4 border-t px-4 py-2 text-xs sm:flex"
     >
       <span>
-        <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move
+        <Kbd>↑</Kbd> <Kbd>↓</Kbd> {t.palette.move}
       </span>
       <span>
-        <Kbd>Enter</Kbd> to select
+        <Kbd>Enter</Kbd> {t.palette.select}
       </span>
       <span className="ml-auto">
-        <Kbd>{mod}</Kbd> <Kbd>K</Kbd> to toggle
+        <Kbd>{mod}</Kbd> <Kbd>K</Kbd> {t.palette.toggle}
       </span>
     </div>
   );

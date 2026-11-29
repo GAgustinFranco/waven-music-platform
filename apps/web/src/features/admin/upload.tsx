@@ -19,6 +19,7 @@ import {
 import { catalogKeys } from '@/lib/api/catalog';
 import { type UploadTarget, useUpload } from './mutations';
 import { Badge } from './table';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 const KIND_OF_TARGET: Record<UploadTarget['kind'], UploadKind> = {
   'artist-image': 'image',
@@ -44,6 +45,7 @@ export function FileUpload({
   onUploaded,
   compact,
 }: FileUploadProps) {
+  const t = useT();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -60,7 +62,7 @@ export function FileUpload({
     if (!file) {
       return;
     }
-    const invalid = validateUpload(file, kind);
+    const invalid = validateUpload(file, kind, t);
     setError(invalid);
     if (invalid) {
       return;
@@ -71,7 +73,7 @@ export function FileUpload({
       { target, file, options: { onProgress: setProgress, signal: abort.current.signal } },
       {
         onSuccess: () => {
-          toast.success(kind === 'audio' ? 'Upload complete. Transcoding…' : 'Image uploaded');
+          toast.success(kind === 'audio' ? t.admin.upload.audioDone : t.admin.upload.imageDone);
           onUploaded?.();
         },
         onSettled: () => {
@@ -101,7 +103,7 @@ export function FileUpload({
         <div className="flex items-center gap-3">
           <div
             role="progressbar"
-            aria-label={`Uploading ${accessibleName ?? label.toLowerCase()}`}
+            aria-label={t.admin.upload.uploading(accessibleName ?? label.toLowerCase())}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
@@ -116,7 +118,7 @@ export function FileUpload({
             {percent}%
           </span>
           <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>
-            Cancel
+            {t.common.cancel}
           </Button>
         </div>
       ) : (
@@ -139,7 +141,7 @@ export function FileUpload({
           }
           role={error ? 'alert' : undefined}
         >
-          {error ?? uploadHint(kind)}
+          {error ?? uploadHint(kind, t)}
         </p>
       )}
       {compact && error ? (
@@ -152,11 +154,11 @@ export function FileUpload({
 }
 
 const STATUS = {
-  pending: { tone: 'warning', icon: Clock, label: 'No audio' },
-  processing: { tone: 'brand', icon: LoaderCircle, label: 'Transcoding' },
-  ready: { tone: 'success', icon: CircleCheck, label: 'Ready' },
-  failed: { tone: 'danger', icon: CircleAlert, label: 'Failed' },
-} as const satisfies Record<TrackStatus, { tone: string; icon: unknown; label: string }>;
+  pending: { tone: 'warning', icon: Clock },
+  processing: { tone: 'brand', icon: LoaderCircle },
+  ready: { tone: 'success', icon: CircleCheck },
+  failed: { tone: 'danger', icon: CircleAlert },
+} as const satisfies Record<TrackStatus, { tone: string; icon: unknown }>;
 
 const POLL_MS = 1500;
 
@@ -166,6 +168,7 @@ const POLL_MS = 1500;
  * playable at once.
  */
 export function TrackStatusBadge({ track }: { track: AdminTrack }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const live = useQuery({
     ...adminTrackQuery(track.id),
@@ -182,15 +185,15 @@ export function TrackStatusBadge({ track }: { track: AdminTrack }) {
       void queryClient.invalidateQueries({ queryKey: adminKeys.allStats() });
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all });
       if (status === 'ready') {
-        toast.success(`“${live.data.title}” is ready to play`);
+        toast.success(t.admin.upload.ready(live.data.title));
       } else if (status === 'failed') {
-        toast.error(`Transcoding “${live.data.title}” failed. Upload the file again.`);
+        toast.error(t.admin.upload.transcodeFailed(live.data.title));
       }
     }
     previous.current = status;
-  }, [status, live.data.title, queryClient]);
+  }, [status, live.data.title, queryClient, t]);
 
-  const { tone, icon: Icon, label } = STATUS[status];
+  const { tone, icon: Icon } = STATUS[status];
   return (
     <span aria-live="polite">
       <Badge tone={tone}>
@@ -198,7 +201,7 @@ export function TrackStatusBadge({ track }: { track: AdminTrack }) {
           aria-hidden="true"
           className={status === 'processing' ? 'size-3.5 motion-safe:animate-spin' : 'size-3.5'}
         />
-        {label}
+        {t.admin.upload.badge[status]}
       </Badge>
     </span>
   );

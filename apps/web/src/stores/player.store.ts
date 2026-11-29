@@ -16,6 +16,9 @@ import {
 import type { Track } from '@/lib/api/catalog';
 import type { PlayContext } from '@/lib/api/player';
 
+/** Why the current track stopped: it is gone (404) or it failed to load. */
+export type PlayerError = 'unavailable' | 'failed';
+
 /** What started the queue: drives the header play buttons and the history context. */
 export interface PlaySource {
   context: PlayContext;
@@ -52,8 +55,8 @@ export interface PlayerState extends PersistedPlayerState {
   currentTimeMs: number;
   durationMs: number;
   buffering: boolean;
-  /** A playback failure the UI shows; cleared by the next track. */
-  error: string | null;
+  /** A playback failure the UI shows (translated there); cleared by the next track. */
+  error: PlayerError | null;
 
   playQueue: (tracks: Track[], startIndex: number, source: PlaySource) => void;
   /** Jumps to a position of the play order (queue view). */
@@ -70,7 +73,7 @@ export interface PlayerState extends PersistedPlayerState {
   moveInQueue: (from: number, to: number) => void;
   setProgress: (currentTimeMs: number, durationMs?: number) => void;
   setBuffering: (buffering: boolean) => void;
-  setError: (error: string | null) => void;
+  setError: (error: PlayerError | null) => void;
 }
 
 const initialPersisted: PersistedPlayerState = {

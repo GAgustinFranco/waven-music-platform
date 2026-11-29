@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react';
 import * as React from 'react';
 import { cn } from 'cn';
 import { Dialog as DialogPrimitive } from 'radix-ui';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** Centered modal. Focus is trapped, Esc closes it and focus returns to the trigger. */
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -23,6 +24,7 @@ function DialogContent({
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const t = useT();
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -40,7 +42,7 @@ function DialogContent({
       >
         {children}
         <DialogPrimitive.Close
-          aria-label="Close"
+          aria-label={t.common.close}
           className="text-muted-foreground hover:text-foreground absolute top-3 right-3 rounded-sm p-1"
         >
           <XIcon aria-hidden="true" className="size-4" />

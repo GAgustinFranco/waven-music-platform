@@ -27,21 +27,28 @@ import {
   SelectField,
   useTableState,
 } from './table';
+import { numberFormat } from '@/lib/format';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
+import type { Locale } from '@/lib/i18n/locale';
 
-const ROLE_FILTERS = [
-  { value: '', label: 'All roles' },
-  { value: 'user', label: 'Users' },
-  { value: 'admin', label: 'Admins' },
-] as const;
-
-const ROLE_OPTIONS = [
-  { value: 'user', label: 'User' },
-  { value: 'admin', label: 'Admin' },
-] as const;
+const ROLES = ['user', 'admin'] as const satisfies readonly Role[];
+const STATUSES = [
+  'pending',
+  'authorized',
+  'paused',
+  'cancelled',
+] as const satisfies readonly SubscriptionStatus[];
 
 /** Users (US-18): search, filter by role and change roles. */
 export function UsersView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useAdminReady();
+  const roleFilters = [
+    { value: '' as const, label: t.admin.users.allRoles },
+    ...ROLES.map((value) => ({ value, label: t.admin.users.rolesPlural[value] })),
+  ];
+  const roleOptions = ROLES.map((value) => ({ value, label: t.admin.users.roles[value] }));
   const table = useTableState();
   const [role, setRole] = useState<Role | ''>('');
   const me = useQuery({ ...meQuery(), enabled: ready });
@@ -59,7 +66,7 @@ export function UsersView() {
 
   const columns: Column<AdminUser>[] = [
     {
-      header: 'User',
+      header: t.admin.users.user,
       cell: (user) => (
         <div className="flex min-w-0 items-center gap-3">
           <Avatar className="size-8">
@@ -75,9 +82,13 @@ export function UsersView() {
         </div>
       ),
     },
-    { header: 'Joined', cell: (user) => formatDate(user.createdAt), optional: true },
     {
-      header: 'Role',
+      header: t.admin.users.joined,
+      cell: (user) => formatDate(user.createdAt, locale),
+      optional: true,
+    },
+    {
+      header: t.admin.users.role,
       className: 'w-36',
       cell: (user) => {
         const self = user.id === me.data?.id;
@@ -86,11 +97,11 @@ export function UsersView() {
           <SelectField
             label={
               self
-                ? `Role of ${user.displayName} (you cannot remove your own admin role)`
-                : `Role of ${user.displayName}`
+                ? t.admin.users.roleOfSelf(user.displayName)
+                : t.admin.users.roleOf(user.displayName)
             }
             value={user.role}
-            options={ROLE_OPTIONS}
+            options={roleOptions}
             disabled={self || busy}
             onChange={(next) => changeRole.mutate({ id: user.id, role: next })}
           />
@@ -101,17 +112,17 @@ export function UsersView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Users" description="Search users and change their role." />
+      <PageHeader title={t.admin.nav.users} description={t.admin.users.description} />
       <div className="flex flex-wrap gap-3">
         <SearchField
           value={table.search}
           onChange={table.setSearch}
-          label="Search by name or email"
+          label={t.admin.searchNameEmail}
         />
         <SelectField
-          label="Filter by role"
+          label={t.admin.users.filterRole}
           value={role}
-          options={ROLE_FILTERS}
+          options={roleFilters}
           onChange={(next) => {
             setRole(next);
             table.setOffset(0);
@@ -119,11 +130,9 @@ export function UsersView() {
           className="w-40"
         />
       </div>
-      <p className="text-muted-foreground text-sm">
-        A role change reaches that user within 15 minutes, at their next token refresh.
-      </p>
+      <p className="text-muted-foreground text-sm">{t.admin.users.roleNote}</p>
       <DataTable
-        caption="Users"
+        caption={t.admin.nav.users}
         columns={columns}
         rows={users.data?.items}
         rowKey={(user) => user.id}
@@ -131,10 +140,10 @@ export function UsersView() {
         stale={users.isPlaceholderData}
         error={users.isError}
         onRetry={() => void users.refetch()}
-        empty={{ icon: Users, title: 'No users match', description: 'Try another search.' }}
+        empty={{ icon: Users, title: t.admin.users.empty, description: t.admin.tryAnotherSearch }}
       />
       <Pagination
-        label="Users"
+        label={t.admin.nav.users}
         total={users.data?.total}
         offset={table.offset}
         limit={table.limit}
@@ -144,14 +153,6 @@ export function UsersView() {
   );
 }
 
-const STATUS_FILTERS = [
-  { value: '', label: 'All statuses' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'authorized', label: 'Authorized' },
-  { value: 'paused', label: 'Paused' },
-  { value: 'cancelled', label: 'Cancelled' },
-] as const;
-
 const STATUS_TONE = {
   pending: 'warning',
   authorized: 'success',
@@ -159,16 +160,18 @@ const STATUS_TONE = {
   cancelled: 'danger',
 } as const satisfies Record<SubscriptionStatus, string>;
 
-const STATUS_LABEL = Object.fromEntries(
-  STATUS_FILTERS.filter((option) => option.value).map((option) => [option.value, option.label]),
-) as Record<SubscriptionStatus, string>;
-
-const formatMoney = (amount: number, currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount);
+const formatMoney = (amount: number, currency: string, locale: Locale) =>
+  numberFormat(locale, { style: 'currency', currency }).format(amount);
 
 /** Subscriptions (US-18), filterable by status. Payments arrive with billing (phase 9). */
 export function SubscriptionsView() {
+  const t = useT();
+  const locale = useLocale();
   const ready = useAdminReady();
+  const statusFilters = [
+    { value: '' as const, label: t.admin.subscriptions.allStatuses },
+    ...STATUSES.map((value) => ({ value, label: t.admin.subscriptions.statuses[value] })),
+  ];
   const table = useTableState();
   const [status, setStatus] = useState<SubscriptionStatus | ''>('');
   const subscriptions = useQuery({
@@ -184,7 +187,7 @@ export function SubscriptionsView() {
 
   const columns: Column<AdminSubscription>[] = [
     {
-      header: 'User',
+      header: t.admin.users.user,
       cell: (row) => (
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{row.user.displayName}</span>
@@ -193,36 +196,47 @@ export function SubscriptionsView() {
       ),
     },
     {
-      header: 'Status',
-      cell: (row) => <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>,
+      header: t.admin.subscriptions.status,
+      cell: (row) => (
+        <Badge tone={STATUS_TONE[row.status]}>{t.admin.subscriptions.statuses[row.status]}</Badge>
+      ),
     },
     {
-      header: 'Amount',
-      cell: (row) => <span className="tabular-nums">{formatMoney(row.amount, row.currency)}</span>,
+      header: t.admin.subscriptions.amount,
+      cell: (row) => (
+        <span className="tabular-nums">{formatMoney(row.amount, row.currency, locale)}</span>
+      ),
       optional: true,
     },
     {
-      header: 'Mode',
-      cell: (row) => <span className="capitalize">{row.mode}</span>,
+      header: t.admin.subscriptions.mode,
+      cell: (row) => t.admin.subscriptions.modes[row.mode],
       optional: true,
     },
-    { header: 'Paid until', cell: (row) => formatDate(row.currentPeriodEnd), optional: true },
-    { header: 'Created', cell: (row) => formatDate(row.createdAt), optional: true },
+    {
+      header: t.billing.paidUntil,
+      cell: (row) => formatDate(row.currentPeriodEnd, locale),
+      optional: true,
+    },
+    { header: t.admin.created, cell: (row) => formatDate(row.createdAt, locale), optional: true },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Subscriptions" description="Premium subscriptions and their status." />
+      <PageHeader
+        title={t.admin.nav.subscriptions}
+        description={t.admin.subscriptions.description}
+      />
       <div className="flex flex-wrap gap-3">
         <SearchField
           value={table.search}
           onChange={table.setSearch}
-          label="Search by name or email"
+          label={t.admin.searchNameEmail}
         />
         <SelectField
-          label="Filter by status"
+          label={t.admin.subscriptions.filterStatus}
           value={status}
-          options={STATUS_FILTERS}
+          options={statusFilters}
           onChange={(next) => {
             setStatus(next);
             table.setOffset(0);
@@ -231,7 +245,7 @@ export function SubscriptionsView() {
         />
       </div>
       <DataTable
-        caption="Subscriptions"
+        caption={t.admin.nav.subscriptions}
         columns={columns}
         rows={subscriptions.data?.items}
         rowKey={(row) => row.id}
@@ -241,12 +255,12 @@ export function SubscriptionsView() {
         onRetry={() => void subscriptions.refetch()}
         empty={{
           icon: CreditCard,
-          title: 'No subscriptions yet',
-          description: 'They appear here once users upgrade to Premium.',
+          title: t.admin.subscriptions.empty,
+          description: t.admin.subscriptions.emptyDescription,
         }}
       />
       <Pagination
-        label="Subscriptions"
+        label={t.admin.nav.subscriptions}
         total={subscriptions.data?.total}
         offset={table.offset}
         limit={table.limit}

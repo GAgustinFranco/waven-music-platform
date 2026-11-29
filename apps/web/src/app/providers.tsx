@@ -6,6 +6,8 @@ import { type ReactNode, Suspense, useState } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthBootstrap } from '@/features/auth/auth-bootstrap';
 import { ApiError } from '@/lib/api/queries';
+import { I18nProvider } from '@/lib/i18n/i18n-provider';
+import type { Locale } from '@/lib/i18n/locale';
 import { EASE_STANDARD } from '@/lib/motion';
 
 function createQueryClient() {
@@ -21,20 +23,22 @@ function createQueryClient() {
   });
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ locale, children }: { locale: Locale; children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* `reducedMotion="user"` drops transform/layout animations under prefers-reduced-motion. */}
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_STANDARD }}>
-        {/* Reads the pathname (request-time data); it renders nothing, so no fallback. */}
-        <Suspense>
-          <AuthBootstrap />
-        </Suspense>
-        {children}
-        <Toaster />
-      </MotionConfig>
+      <I18nProvider initialLocale={locale}>
+        {/* `reducedMotion="user"` drops transform/layout animations under prefers-reduced-motion. */}
+        <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_STANDARD }}>
+          {/* Reads the pathname (request-time data); it renders nothing, so no fallback. */}
+          <Suspense>
+            <AuthBootstrap />
+          </Suspense>
+          {children}
+          <Toaster />
+        </MotionConfig>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

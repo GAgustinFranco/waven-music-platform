@@ -18,6 +18,7 @@ import { type DynamicPalette, dynamicPalette } from '@/lib/palette';
 import { selectCurrentTrack, selectUpcoming, usePlayerStore } from '@/stores/player.store';
 import { AudioVisualizer } from '../visualizer/audio-visualizer';
 import { MESH_BLOBS, type MeshClock, blobOffset, paletteTokens, stepMesh } from './mesh';
+import { useT } from '@/lib/i18n/i18n-provider';
 
 /** How many upcoming tracks the view lists; the queue page has the rest. */
 const UP_NEXT_LIMIT = 5;
@@ -87,24 +88,25 @@ function UpNext({ onNavigate }: { onNavigate: () => void }) {
   const order = usePlayerStore((state) => state.order);
   const position = usePlayerStore((state) => state.position);
   const playAt = usePlayerStore((state) => state.playAt);
+  const t = useT();
   const upcoming = selectUpcoming({ tracks, order, position }).slice(0, UP_NEXT_LIMIT);
 
   return (
     <section aria-labelledby="up-next-heading" className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <h3 id="up-next-heading" className="text-sm font-semibold">
-          Up next
+          {t.player.upNext}
         </h3>
         <Link
           href="/queue"
           onClick={onNavigate}
           className="text-muted-foreground hover:text-foreground rounded-sm text-sm hover:underline"
         >
-          Open queue
+          {t.player.openQueue}
         </Link>
       </div>
       {upcoming.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Nothing else in the queue.</p>
+        <p className="text-muted-foreground text-sm">{t.player.nothingElse}</p>
       ) : (
         <ol className="flex flex-col">
           {upcoming.map(({ track, position: at }) => (
@@ -112,7 +114,7 @@ function UpNext({ onNavigate }: { onNavigate: () => void }) {
               <button
                 type="button"
                 onClick={() => playAt(at)}
-                aria-label={`Play ${track.title} by ${track.artist.name}`}
+                aria-label={t.player.playTrackBy(track.title, track.artist.name)}
                 className="hover:bg-foreground/10 flex w-full items-center gap-3 rounded-md p-2 text-left"
               >
                 <CoverImage image={track.album.cover} sizes="40px" className="size-10 shrink-0" />
@@ -146,6 +148,7 @@ interface NowPlayingViewProps {
  * modal dialog: focus is trapped, Esc closes it and focus returns to the opener.
  */
 export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPlayingViewProps) {
+  const t = useT();
   const track = usePlayerStore(selectCurrentTrack);
   const palette = useCoverPalette(open ? track : null);
   // The player bar has two openers; Radix only refocuses one of them.
@@ -198,14 +201,14 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                       <Button
                         variant="ghost"
                         size="icon-lg"
-                        aria-label="Close Now Playing"
+                        aria-label={t.player.closeNowPlaying}
                         className="hover:bg-foreground/10 rounded-full"
                       >
                         <ChevronDown aria-hidden="true" className="size-6" />
                       </Button>
                     </DialogPrimitive.Close>
                     <DialogPrimitive.Title className="text-sm font-medium">
-                      Now playing
+                      {t.player.nowPlaying}
                     </DialogPrimitive.Title>
                     <Button
                       asChild
@@ -213,7 +216,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                       size="icon-lg"
                       className="hover:bg-foreground/10 rounded-full"
                     >
-                      <Link href="/queue" aria-label="Queue" onClick={close}>
+                      <Link href="/queue" aria-label={t.player.queue} onClick={close}>
                         <ListMusic aria-hidden="true" className="size-5" />
                       </Link>
                     </Button>

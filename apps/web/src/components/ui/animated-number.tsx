@@ -4,8 +4,8 @@ import NumberFlow, { type Format } from '@number-flow/react';
 import { useReducedMotion } from 'motion/react';
 import { cn } from 'cn';
 import { useEffect, useState } from 'react';
-
-const LOCALE = 'en-US';
+import { numberFormat } from '@/lib/format';
+import { useLocale } from '@/lib/i18n/i18n-provider';
 
 interface AnimatedNumberProps {
   value: number;
@@ -23,6 +23,7 @@ interface AnimatedNumberProps {
  *   (`respectMotionPreference`).
  */
 export function AnimatedNumber({ value, format, className }: AnimatedNumberProps) {
+  const locale = useLocale();
   const reduced = useReducedMotion() ?? false;
   const [mounted, setMounted] = useState(false);
 
@@ -32,7 +33,7 @@ export function AnimatedNumber({ value, format, className }: AnimatedNumberProps
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const text = new Intl.NumberFormat(LOCALE, format).format(value);
+  const text = numberFormat(locale, format).format(value);
   const shown = mounted || reduced ? value : 0;
 
   return (
@@ -45,7 +46,7 @@ export function AnimatedNumber({ value, format, className }: AnimatedNumberProps
         aria-hidden="true"
         className="col-start-1 row-start-1"
         value={shown}
-        locales={LOCALE}
+        locales={locale}
         format={format}
         respectMotionPreference
       />

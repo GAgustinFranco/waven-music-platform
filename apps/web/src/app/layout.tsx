@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { type ReactNode, Suspense } from 'react';
+import { getLocale } from '@/lib/i18n/server';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -11,15 +13,25 @@ export const metadata: Metadata = {
   description: 'Stream music, build playlists and discover new artists.',
 };
 
+/** Reads the language cookie, so the streamed HTML is already in the visitor's language. */
+async function LocalizedProviders({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+  return <Providers locale={locale}>{children}</Providers>;
+}
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // The UI is dark theme only (see docs/SPEC.md).
+    // The UI is dark theme only (see docs/SPEC.md). `lang` follows the chosen language
+    // once the I18nProvider mounts; the static shell says English, the default.
     <html
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <Providers>{children}</Providers>
+        {/* The cookie is request-time data; the whole app streams in right after the shell. */}
+        <Suspense>
+          <LocalizedProviders>{children}</LocalizedProviders>
+        </Suspense>
       </body>
     </html>
   );
