@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
 import { useCheckout } from './mutations';
+import { PremiumBackdrop } from './premium-backdrop';
 import { planFeatures, priceFormat } from './subscription';
 import { useT } from '@/lib/i18n/i18n-provider';
 
@@ -44,7 +45,8 @@ export function PremiumView() {
   const current = status.data;
 
   return (
-    <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20 pb-10">
+    <div className="px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10">
+      <PremiumBackdrop />
       <header className="flex max-w-2xl flex-col gap-2">
         <p className="text-brand-2 flex items-center gap-2 text-sm font-semibold">
           <Gem aria-hidden="true" className="size-4" />
@@ -187,7 +189,11 @@ function PremiumAction({
 function PremiumSkeleton() {
   const t = useT();
   return (
-    <div className="px-gutter lg:px-gutter-lg flex flex-col gap-8 pt-20" aria-busy="true">
+    <div
+      className="px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10"
+      aria-busy="true"
+    >
+      <PremiumBackdrop />
       <LoadingStatus label={t.billing.loadingPlans} />
       <div className="flex max-w-2xl flex-col gap-2">
         <Skeleton className="h-5 w-32" />
