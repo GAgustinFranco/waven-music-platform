@@ -26,8 +26,14 @@ async function postTracks(id: string, trackIds: string[], position?: number) {
 export function useCreatePlaylist() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ trackIds }: { trackIds?: string[] } = {}): Promise<PlaylistDetail> => {
-      const { data, error, response } = await api.POST('/playlists', { body: {} });
+    mutationFn: async ({
+      name,
+      trackIds,
+    }: {
+      name?: string;
+      trackIds?: string[];
+    } = {}): Promise<PlaylistDetail> => {
+      const { data, error, response } = await api.POST('/playlists', { body: { name } });
       if (!data) {
         throw toApiError(error, response);
       }

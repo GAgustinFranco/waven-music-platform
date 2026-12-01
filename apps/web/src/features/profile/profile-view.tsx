@@ -74,33 +74,49 @@ export function ProfileView() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Remounted after each save, so the field restarts from the saved name. */}
-        <Rise index={1}>
-          <DisplayNameForm key={user.displayName} me={user} />
-        </Rise>
-        <Rise index={2}>
-          <PlanCard me={user} playlistCount={playlists.data ? playlists.data.total : null} />
-        </Rise>
-        <Rise index={3}>
-          <SubscriptionCard enabled={ready} />
-        </Rise>
-        <Rise index={4}>
-          <AppearanceCard me={user} />
-        </Rise>
-        <Rise index={5}>
-          <LanguageCard />
-        </Rise>
+      {/*
+        Compact cards share a row; wide ones take the whole row. The columns follow
+        the width the cards actually get (a container query, so the sidebar and any
+        screen size count): one, then two (name | plan, language across), then
+        three (name | plan | language) once each card has room for its content.
+      */}
+      <div className="@container">
+        <div className="grid gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
+          {/* Remounted after each save, so the field restarts from the saved name. */}
+          <Rise index={1}>
+            <DisplayNameForm key={user.displayName} me={user} />
+          </Rise>
+          <Rise index={2}>
+            <PlanCard me={user} playlistCount={playlists.data ? playlists.data.total : null} />
+          </Rise>
+          <Rise index={3} className="@2xl:col-span-full @5xl:col-span-1">
+            <LanguageCard />
+          </Rise>
+          <Rise index={4} className="col-span-full empty:hidden">
+            <SubscriptionCard enabled={ready} />
+          </Rise>
+          <Rise index={5} className="col-span-full">
+            <AppearanceCard me={user} />
+          </Rise>
+        </div>
       </div>
     </div>
   );
 }
 
 /** One card of the staggered entrance; a grid so the card still fills its row. */
-function Rise({ index, children }: { index: number; children: ReactNode }) {
+function Rise({
+  index,
+  className,
+  children,
+}: {
+  index: number;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <div
-      className="motion-safe:animate-rise grid"
+      className={`motion-safe:animate-rise grid ${className ?? ''}`}
       style={{ animationDelay: `${staggerDelay(index)}ms` }}
     >
       {children}
@@ -286,9 +302,12 @@ function ProfileSkeleton() {
           <Skeleton shimmer className="h-5 w-72 max-w-full" />
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton shimmer className="h-60 rounded-lg" />
-        <Skeleton shimmer className="h-60 rounded-lg" />
+      <div className="@container">
+        <div className="grid gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
+          <Skeleton shimmer className="h-60 rounded-lg" />
+          <Skeleton shimmer className="h-60 rounded-lg" />
+          <Skeleton shimmer className="hidden h-60 rounded-lg @5xl:block" />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 import { CatalogMapper } from '../catalog/catalog.mapper.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { isTrackAvailable, Track } from '../catalog/entities/track.entity.js';
@@ -46,7 +46,8 @@ export class HistoryService {
       .innerJoinAndSelect('entry.track', 'track')
       .innerJoinAndSelect('track.album', 'album')
       .innerJoinAndSelect('track.artist', 'artist')
-      .where('entry.userId = :userId', { userId })
+      // Entries the listener removed stay out (they still count for play stats).
+      .where('entry.userId = :userId AND entry.hiddenAt IS NULL', { userId })
       .orderBy('entry.playedAt', 'DESC')
       .addOrderBy('entry.id', 'DESC')
       // Only many-to-one joins, so a plain LIMIT is exact; one extra row tells if there is more.
@@ -76,6 +77,24 @@ export class HistoryService {
       }),
       nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /**
+   * Removes one play from the listener's history. The row is only hidden, so
+   * play counts and admin stats keep it. Someone else's, unknown or already
+   * removed entry is a 404.
+   */
+  async remove(userId: string, entryId: string): Promise<void> {
+    const result = await this.history.update(
+      { id: entryId, userId, hiddenAt: IsNull() },
+      { hiddenAt: () => 'now()' },
+    );
+    if (!result.affected) {
+      throw new NotFoundException({
+        code: 'HISTORY_ENTRY_NOT_FOUND',
+        message: 'History entry not found',
+      });
+    }
   }
 
   /**

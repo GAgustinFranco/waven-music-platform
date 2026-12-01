@@ -204,5 +204,44 @@ describe('History (e2e)', () => {
         track: { title: 'Three' },
       });
     });
+
+    it('removes one entry from the history but keeps it in play stats', async () => {
+      const before = await page();
+      const target = before.items[0];
+      const fanEntry = (await request(ctx.server).get('/me/history').set(fan).expect(200)).body
+        .items[0] as { id: string };
+      const db = ctx.app.get(DataSource);
+      const totalPlays = async () =>
+        Number(
+          ((await db.query('SELECT count(*) FROM play_history')) as { count: string }[])[0]?.count,
+        );
+      const playsBefore = await totalPlays();
+
+      // Someone else's entry, an unknown one and a malformed id never leak or change anything.
+      const foreign = await request(ctx.server)
+        .delete(`/me/history/${fanEntry.id}`)
+        .set(listener)
+        .expect(404);
+      expect(foreign.body).toMatchObject({ statusCode: 404, code: 'HISTORY_ENTRY_NOT_FOUND' });
+      await request(ctx.server).delete(`/me/history/${randomUUID()}`).set(listener).expect(404);
+      await request(ctx.server).delete('/me/history/nope').set(listener).expect(400);
+      await request(ctx.server)
+        .delete(`/me/history/${target?.id ?? ''}`)
+        .expect(401);
+
+      await request(ctx.server)
+        .delete(`/me/history/${target?.id ?? ''}`)
+        .set(listener)
+        .expect(204);
+
+      const after = await page();
+      expect(after.items.map((item) => item.id)).toEqual(before.items.slice(1).map((i) => i.id));
+      expect(await totalPlays()).toBe(playsBefore);
+      // Removing it twice is a 404, like any entry that is not in the history.
+      await request(ctx.server)
+        .delete(`/me/history/${target?.id ?? ''}`)
+        .set(listener)
+        .expect(404);
+    });
   });
 });

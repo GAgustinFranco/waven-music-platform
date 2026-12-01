@@ -1,14 +1,16 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
+import { History, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { toast } from 'sonner';
 import { Section } from '@/components/catalog/section';
 import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { TrackList, TrackListSkeleton, TrackRow } from '@/components/catalog/track-row';
 import { PlayCollectionButton } from '@/components/player/play-collection-button';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { useLikedSet } from '@/features/library/use-liked';
 import type { Track } from '@/lib/api/catalog';
@@ -16,6 +18,7 @@ import { historyQuery } from '@/lib/api/history';
 import { staggerDelay } from '@/lib/motion';
 import { type PlaySource, usePlayerStore } from '@/stores/player.store';
 import { groupByDay } from './group-by-day';
+import { useRemoveHistoryEntry } from './use-remove-history-entry';
 import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 
 const SOURCE: PlaySource = { context: 'other', id: null };
@@ -27,6 +30,8 @@ export function HistoryView() {
   const ready = useSessionReady();
   const query = useInfiniteQuery({ ...historyQuery(), enabled: ready });
   const playQueue = usePlayerStore((state) => state.playQueue);
+  const remove = useRemoveHistoryEntry();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const entries = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
@@ -51,7 +56,9 @@ export function HistoryView() {
       {tracks.length > 0 ? (
         <PlayCollectionButton tracks={tracks} source={SOURCE} label={t.history.playLabel} />
       ) : null}
-      <h1 className="text-3xl font-bold tracking-tight">{t.history.title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none">
+        {t.history.title}
+      </h1>
     </div>
   );
 
@@ -98,6 +105,23 @@ export function HistoryView() {
                       showAlbum
                       unavailable={!entry.available}
                       liked={liked?.has(entry.track.id)}
+                      menuItems={
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => {
+                            remove.mutate(entry.id, {
+                              onSuccess: () => toast.success(t.history.removed(entry.track.title)),
+                              onError: () => toast.error(t.history.removeError),
+                            });
+                            // The row (and the menu's trigger) leaves at once, so focus
+                            // lands on the heading instead of falling back to <body>.
+                            requestAnimationFrame(() => headingRef.current?.focus());
+                          }}
+                        >
+                          <Trash2 aria-hidden="true" />
+                          {t.history.remove}
+                        </DropdownMenuItem>
+                      }
                       onPlay={() => {
                         const start = queueIndex.get(entry.id);
                         if (start !== undefined) {

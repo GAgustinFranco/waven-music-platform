@@ -207,6 +207,15 @@ export const es: Dictionary = {
     addError: (name: string) => `No se pudo agregar a ${name}. Intentá de nuevo.`,
     created: (name: string) => `Creaste ${name}`,
     createError: 'No se pudo crear la playlist. Intentá de nuevo.',
+    createTitle: 'Crear playlist',
+    createDescription: 'Ponele un nombre. Después podés cambiarlo y agregar una descripción.',
+    createWithTracks: (count: number) =>
+      count === 1
+        ? 'Ponele un nombre. La canción se va a agregar ahí.'
+        : `Ponele un nombre. Las ${count} canciones se van a agregar ahí.`,
+    create: 'Crear',
+    creating: 'Creando…',
+    defaultName: (n: number) => `Mi playlist #${n}`,
     limitTitle: 'Llegaste a 5 playlists',
     limitDescription:
       'El plan Free incluye hasta 5 playlists. Pasate a Premium para tener playlists ilimitadas y cambiar de tema, o eliminá una playlist para hacer lugar.',
@@ -221,6 +230,9 @@ export const es: Dictionary = {
     emptyTitle: 'Todavía no escuchaste nada',
     emptyDescription: 'Cada canción que escuches durante 30 segundos o más aparece acá.',
     findSomething: 'Buscar algo para escuchar',
+    remove: 'Quitar del historial',
+    removed: (title: string) => `Quitaste ${title} de tu historial`,
+    removeError: 'No se pudo quitar del historial. Intentá de nuevo.',
   },
   search: {
     placeholder: '¿Qué querés escuchar?',

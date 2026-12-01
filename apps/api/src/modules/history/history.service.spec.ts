@@ -1,5 +1,5 @@
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { type DataSource, type EntityManager, type Repository } from 'typeorm';
+import { type DataSource, type EntityManager, IsNull, type Repository } from 'typeorm';
 import { type CatalogMapper } from '../catalog/catalog.mapper.js';
 import { type CatalogService } from '../catalog/catalog.service.js';
 import { Track, TrackStatus } from '../catalog/entities/track.entity.js';
@@ -34,7 +34,10 @@ function setup(durationMs: number | null = 180_000, inserted: unknown[] = [{ id:
     limit: vi.fn().mockReturnThis(),
     getMany: vi.fn(() => Promise.resolve(rows)),
   };
-  const history = { createQueryBuilder: vi.fn(() => builder) };
+  const history = {
+    createQueryBuilder: vi.fn(() => builder),
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
+  };
   const mapper = { track: vi.fn((track: Track) => ({ id: track.id })) };
   const service = new HistoryService(
     catalog as unknown as CatalogService,
@@ -42,7 +45,7 @@ function setup(durationMs: number | null = 180_000, inserted: unknown[] = [{ id:
     dataSource as unknown as DataSource,
     history as unknown as Repository<PlayHistory>,
   );
-  return { service, manager, dataSource, catalog, rows, builder };
+  return { service, manager, dataSource, catalog, rows, builder, history };
 }
 
 function entry(id: string, track: Partial<Track> = {}): PlayHistory {
@@ -131,7 +134,47 @@ describe('HistoryService', () => {
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
+  describe('remove', () => {
+    it("hides only the user's own visible entry", async () => {
+      const { service, history } = setup();
+
+      await service.remove('user-1', 'e1');
+
+      expect(history.update).toHaveBeenCalledWith(
+        { id: 'e1', userId: 'user-1', hiddenAt: IsNull() },
+        { hiddenAt: expect.any(Function) as unknown },
+      );
+    });
+
+    it("is a 404 for an unknown, removed or someone else's entry", async () => {
+      const { service, history } = setup();
+      history.update.mockResolvedValue({ affected: 0 });
+
+      const error: unknown = await service
+        .remove('user-1', 'e1')
+        .catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).getResponse()).toMatchObject({
+        code: 'HISTORY_ENTRY_NOT_FOUND',
+      });
+    });
+  });
+
   describe('list', () => {
+    it('skips entries removed from the history', async () => {
+      const { service, builder } = setup();
+
+      await service.list('user-1', 20);
+
+      expect(builder.where).toHaveBeenCalledWith(
+        expect.stringContaining('entry.hiddenAt IS NULL'),
+        {
+          userId: 'user-1',
+        },
+      );
+    });
+
     it('fetches one extra row and returns the last item of the page as the cursor', async () => {
       const { service, rows, builder } = setup();
       rows.push(entry('e1'), entry('e2'), entry('e3'));
