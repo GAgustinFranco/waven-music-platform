@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, ListMusic } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
@@ -186,7 +186,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                 opener.current?.focus({ preventScroll: true });
               }}
             >
-              <motion.div
+              <m.div
                 className="now-playing bg-background text-foreground fixed inset-0 z-50 overflow-hidden outline-none"
                 style={paletteTokens(palette) as CSSProperties}
                 initial={{ opacity: 0 }}
@@ -223,7 +223,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                   </header>
 
                   <div className="px-gutter md:px-gutter-lg pb-gutter mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 py-6 md:grid-cols-2 md:gap-12">
-                    <motion.div
+                    <m.div
                       layoutId={layoutId}
                       className="mx-auto aspect-square w-full max-w-md shadow-2xl md:max-w-lg"
                     >
@@ -233,7 +233,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                         priority
                         className="size-full"
                       />
-                    </motion.div>
+                    </m.div>
 
                     <div className="flex min-w-0 flex-col gap-6">
                       <div className="flex min-w-0 flex-col gap-1">
@@ -262,7 +262,7 @@ export function NowPlayingView({ open, onOpenChange, layoutId, children }: NowPl
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </m.div>
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         ) : null}

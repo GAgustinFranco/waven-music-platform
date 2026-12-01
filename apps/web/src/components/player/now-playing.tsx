@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CoverImage } from '@/components/catalog/cover-image';
@@ -23,9 +23,9 @@ export function NowPlaying({ track, links = true, layoutId, wrapCover }: NowPlay
   const t = useT();
   const error = usePlayerStore((state) => state.error);
   const cover = (
-    <motion.div layoutId={layoutId} className="size-12 shrink-0 lg:size-14">
+    <m.div layoutId={layoutId} className="size-12 shrink-0 lg:size-14">
       <CoverImage image={track.album.cover} sizes="56px" className="size-full" />
-    </motion.div>
+    </m.div>
   );
 
   return (

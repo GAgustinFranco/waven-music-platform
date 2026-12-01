@@ -5,6 +5,16 @@ import { useEffect } from 'react';
 import { refreshAccessToken } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth.store';
 
+// /verify-email works without a session, so it never sends anyone to /login.
+const isPublicPage = (pathname: string) => pathname === '/login' || pathname === '/verify-email';
+
+// Starts restoring the session as soon as this module runs, while React is still
+// hydrating, so the first API calls do not wait for hydration plus a round trip.
+// The effect below shares this request (refreshAccessToken dedupes) or sees it done.
+if (typeof window !== 'undefined' && !isPublicPage(window.location.pathname)) {
+  void refreshAccessToken();
+}
+
 /**
  * Restores the session on load (the access token only lives in memory) and sends
  * the visitor to /login once the API says there is no session.
@@ -13,8 +23,7 @@ export function AuthBootstrap() {
   const status = useAuthStore((state) => state.status);
   const pathname = usePathname();
   const router = useRouter();
-  // /verify-email works without a session, so it never sends anyone to /login.
-  const onPublicPage = pathname === '/login' || pathname === '/verify-email';
+  const onPublicPage = isPublicPage(pathname);
 
   useEffect(() => {
     if (status === 'unknown' && !onPublicPage) {

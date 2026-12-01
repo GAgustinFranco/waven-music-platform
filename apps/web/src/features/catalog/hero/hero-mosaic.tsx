@@ -7,8 +7,11 @@ import { type HeroDesignProps, localPointer } from './hero-shared';
 
 const ROWS = 3;
 const PER_ROW = 14;
+/** Everything but the spot around the light: the gray and dim layers skip it. */
+const SPOT_HOLE =
+  'radial-gradient(190px circle at var(--spot-x) var(--spot-y), transparent, black 75%)';
 
-/** The rows twice (gray and lit), with identical timing so they stay aligned. */
+/** Three marquee rows; each repeats its covers once so the loop is seamless. */
 function Rows({ covers }: { covers: readonly ImageSet[] }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-center gap-2.5">
@@ -95,18 +98,23 @@ export function HeroMosaic({ covers, pointer, active }: HeroDesignProps) {
       onPointerDown={onPointerDown}
       className="absolute inset-0 overflow-hidden [--spot-x:70%] [--spot-y:50%]"
     >
-      <div className="absolute inset-0 opacity-60 brightness-50 grayscale">
-        <Rows covers={covers} />
-      </div>
+      <Rows covers={covers} />
+      {/* One set of covers, dimmed and grayed by two flat layers with a hole at the spot,
+          instead of a second, filtered copy of every cover: half the images, and no
+          filter over moving content. Gray: the saturation blend keeps only the
+          luminosity. Dim: 70% of the page color at 57% strength equals the old
+          brightness(0.5) at 60% opacity over the page. */}
       <div
-        className="absolute inset-0 saturate-[.9]"
+        className="absolute inset-0 bg-black mix-blend-saturation"
+        style={{ maskImage: SPOT_HOLE }}
+      />
+      <div
+        className="absolute inset-0 opacity-70"
         style={{
-          maskImage:
-            'radial-gradient(190px circle at var(--spot-x) var(--spot-y), black, transparent 75%)',
+          backgroundColor: 'color-mix(in srgb, var(--color-background) 57%, black)',
+          maskImage: SPOT_HOLE,
         }}
-      >
-        <Rows covers={covers} />
-      </div>
+      />
     </div>
   );
 }

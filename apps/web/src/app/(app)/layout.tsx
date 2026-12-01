@@ -9,7 +9,7 @@ import { PlayerBar } from '@/components/player/player-bar';
 import { Sidebar } from '@/components/layout/sidebar';
 import { UserMenu } from '@/components/layout/user-menu';
 import { AppearanceSync } from '@/features/appearance/appearance-sync';
-import { CommandPalette } from '@/features/command-palette/command-palette';
+import { PaletteHost } from '@/features/command-palette/palette-host';
 import { PaletteTrigger } from '@/features/command-palette/palette-trigger';
 import { SessionGate } from '@/features/auth/session-gate';
 import { LibraryProvider } from '@/features/library/library-provider';
@@ -60,7 +60,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         <PlayerEngine />
         <PlayerAnnouncer />
         <AppearanceSync />
-        <CommandPalette />
+        <PaletteHost />
       </div>
     </LibraryProvider>
   );
