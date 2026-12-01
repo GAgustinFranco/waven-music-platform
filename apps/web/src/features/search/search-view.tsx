@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Search, SearchX } from 'lucide-react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/stat
 import { TrackList, TrackListSkeleton, TrackRow } from '@/components/catalog/track-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
-import { Kbd } from '@/features/command-palette/command-palette';
+import { Kbd } from '@/features/command-palette/kbd';
 import { useModKey } from '@/features/command-palette/palette-state';
 import { useLikedSet } from '@/features/library/use-liked';
 import type { Track } from '@/lib/api/catalog';
@@ -301,7 +301,7 @@ function Results({
 
 function Reveal({ index, children }: { index: number; children: ReactNode }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -311,7 +311,7 @@ function Reveal({ index, children }: { index: number; children: ReactNode }) {
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 

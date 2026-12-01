@@ -4,17 +4,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { CornerDownLeft, Play, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { CoverImage } from '@/components/catalog/cover-image';
-import { focusKind } from '@/features/player/shortcuts';
 import { SEARCH_SOURCE } from '@/features/search/source';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { meQuery } from '@/lib/api/queries';
 import { MAX_QUERY_LENGTH, normalizeQuery, searchHref, searchQuery } from '@/lib/api/search';
 import { usePlayerStore } from '@/stores/player.store';
-import { filterActions, isPaletteShortcut, PALETTE_ACTIONS } from './actions';
+import { filterActions, PALETTE_ACTIONS } from './actions';
+import { Kbd } from './kbd';
 import { setPaletteOpen, useModKey, usePaletteOpen } from './palette-state';
 import { useT } from '@/lib/i18n/i18n-provider';
 
@@ -46,19 +46,6 @@ export function CommandPalette() {
     }
     setPaletteOpen(next);
   };
-
-  // "/" only opens; Ctrl+K / ⌘K toggles.
-  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (isPaletteShortcut(event, focusKind(document.activeElement) === 'text')) {
-      event.preventDefault();
-      change(event.key === '/' || !open);
-    }
-  });
-
-  useEffect(() => {
-    window.addEventListener('keydown', onShortcut);
-    return () => window.removeEventListener('keydown', onShortcut);
-  }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -336,13 +323,5 @@ function PaletteFooter() {
         <Kbd>{mod}</Kbd> <Kbd>K</Kbd> {t.palette.toggle}
       </span>
     </div>
-  );
-}
-
-export function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="border-border bg-surface-2 rounded-sm border px-1.5 py-0.5 font-sans text-xs">
-      {children}
-    </kbd>
   );
 }

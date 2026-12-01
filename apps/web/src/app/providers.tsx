@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MotionConfig } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import { type ReactNode, Suspense, useState } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthBootstrap } from '@/features/auth/auth-bootstrap';
@@ -9,6 +9,8 @@ import { ApiError } from '@/lib/api/queries';
 import { I18nProvider } from '@/lib/i18n/i18n-provider';
 import type { Locale } from '@/lib/i18n/locale';
 import { EASE_STANDARD } from '@/lib/motion';
+
+const loadMotionFeatures = () => import('@/lib/motion-features').then((module) => module.default);
 
 function createQueryClient() {
   return new QueryClient({
@@ -29,15 +31,19 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider initialLocale={locale}>
-        {/* `reducedMotion="user"` drops transform/layout animations under prefers-reduced-motion. */}
-        <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_STANDARD }}>
-          {/* Reads the pathname (request-time data); it renders nothing, so no fallback. */}
-          <Suspense>
-            <AuthBootstrap />
-          </Suspense>
-          {children}
-          <Toaster />
-        </MotionConfig>
+        {/* Components use the slim `m`, and the animation features load in their own chunk;
+            `strict` throws on a full `motion` component, which would pull them back in. */}
+        <LazyMotion features={loadMotionFeatures} strict>
+          {/* `reducedMotion="user"` drops transform/layout animations under prefers-reduced-motion. */}
+          <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_STANDARD }}>
+            {/* Reads the pathname (request-time data); it renders nothing, so no fallback. */}
+            <Suspense>
+              <AuthBootstrap />
+            </Suspense>
+            {children}
+            <Toaster />
+          </MotionConfig>
+        </LazyMotion>
       </I18nProvider>
     </QueryClientProvider>
   );

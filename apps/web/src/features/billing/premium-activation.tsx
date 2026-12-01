@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Gem } from 'lucide-react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -61,7 +61,7 @@ export function PremiumActivation({
           className="data-[state=closed]:animate-out data-[state=closed]:fade-out-0 fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden p-6 text-center outline-none"
         >
           <div aria-hidden="true" className="relative size-72 shrink-0">
-            <motion.div
+            <m.div
               className="bg-brand/30 absolute inset-16 rounded-full blur-3xl"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -73,7 +73,7 @@ export function PremiumActivation({
                 return null;
               }
               return (
-                <motion.div
+                <m.div
                   key={index}
                   className="absolute top-1/2 left-1/2 -mt-7 -ml-7 size-14"
                   initial={{ x: slot.fromX, y: slot.fromY, rotate: -40, scale: 1.6, opacity: 0 }}
@@ -85,20 +85,20 @@ export function PremiumActivation({
                     sizes="56px"
                     className="ring-border size-full rounded-md shadow-lg ring-1"
                   />
-                </motion.div>
+                </m.div>
               );
             })}
-            <motion.div
+            <m.div
               className="from-brand to-brand-2 absolute top-1/2 left-1/2 -mt-12 -ml-12 flex size-24 items-center justify-center rounded-full bg-linear-to-br shadow-xl"
               initial={{ scale: 0.3, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.45, ease: EASE_STANDARD }}
             >
               <Gem className="text-primary-foreground size-11" strokeWidth={1.75} />
-            </motion.div>
+            </m.div>
           </div>
 
-          <motion.div
+          <m.div
             className="flex flex-col items-center gap-3"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -124,7 +124,7 @@ export function PremiumActivation({
                 {t.common.continue}
               </Button>
             </DialogPrimitive.Close>
-          </motion.div>
+          </m.div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Heart, ListMusic, MoreHorizontal, Plus } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import { cn } from 'cn';
 import { toast } from 'sonner';
@@ -61,14 +61,14 @@ export function LikeButton({ track, liked }: { track: Track; liked: boolean }) {
       )}
     >
       {/* A short pop when a song is liked; skipped on mount and under reduced motion. */}
-      <motion.span
+      <m.span
         className="flex"
         initial={false}
         animate={liked ? { scale: [1, 1.3, 1] } : { scale: 1 }}
         transition={{ duration: DURATION.panel }}
       >
         <Heart aria-hidden="true" className={cn(liked && 'fill-current')} />
-      </motion.span>
+      </m.span>
       {burst > 0 && liked && !reduceMotion ? <HeartBurst key={burst} /> : null}
     </Button>
   );
@@ -82,14 +82,14 @@ function HeartBurst() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 grid place-items-center"
     >
-      <motion.span
+      <m.span
         className="border-brand col-start-1 row-start-1 size-5 rounded-full border-2"
         initial={{ scale: 0.3, opacity: 0.9 }}
         animate={{ scale: 1.7, opacity: 0 }}
         transition={transition}
       />
       {SPARKS.map((spark) => (
-        <motion.span
+        <m.span
           key={`${spark.x}:${spark.y}`}
           className="bg-brand col-start-1 row-start-1 size-1 rounded-full"
           initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}

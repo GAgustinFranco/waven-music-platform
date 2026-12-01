@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  motion,
+  m,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -124,13 +124,13 @@ export function DominantHeader({
         className="pointer-events-none sticky top-0 z-30 h-0"
         style={colorStyle}
       >
-        <motion.div
+        <m.div
           className="dominant-bar absolute inset-x-0 top-0 h-16"
           style={{ opacity: reduceMotion ? shownOpacity : barOpacity }}
         />
       </div>
       <div className="sticky top-0 z-50 h-0">
-        <motion.div
+        <m.div
           inert={!barShown}
           className="px-gutter lg:px-gutter-lg absolute top-0 right-[calc(var(--spacing-gutter)+var(--spacing-header-actions))] left-0 flex h-16 items-center gap-3"
           style={{ opacity: reduceMotion ? shownOpacity : barOpacity }}
@@ -140,7 +140,7 @@ export function DominantHeader({
           <p aria-hidden="true" className="truncate text-lg font-semibold tracking-tight">
             {title}
           </p>
-        </motion.div>
+        </m.div>
       </div>
 
       <header
@@ -150,7 +150,7 @@ export function DominantHeader({
         onPointerMove={reduceMotion ? undefined : moveGlare}
         onPointerLeave={() => glareOpacity.set(0)}
       >
-        <motion.div
+        <m.div
           className="shrink-0 origin-bottom self-center sm:origin-bottom-left sm:self-auto"
           style={{ scale: reduceMotion ? 1 : coverScale }}
         >
@@ -168,16 +168,16 @@ export function DominantHeader({
               />
             )}
           </div>
-        </motion.div>
-        <motion.div
+        </m.div>
+        <m.div
           className="flex min-w-0 flex-col gap-2"
           style={{ opacity: reduceMotion ? 1 : textOpacity }}
         >
           <p className="text-sm font-medium">{kind}</p>
           <h1 className="text-3xl font-bold tracking-tight break-words lg:text-5xl">{title}</h1>
           {children ? <div className="text-sm">{children}</div> : null}
-        </motion.div>
-        <motion.div
+        </m.div>
+        <m.div
           ref={glareRef}
           aria-hidden="true"
           className="dominant-glare pointer-events-none absolute inset-0 -z-10"
