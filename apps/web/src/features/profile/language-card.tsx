@@ -22,34 +22,43 @@ export function LanguageCard() {
   const setLocale = useSetLocale();
 
   return (
-    <section aria-labelledby={`${id}-title`} className={CARD}>
-      <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-semibold">
-        <Languages aria-hidden="true" className="text-muted-foreground size-5" />
-        {t.profile.language}
-      </h2>
-      <p className="text-muted-foreground text-sm">{t.profile.languageHint}</p>
-      <div role="radiogroup" aria-labelledby={`${id}-title`} className="flex flex-wrap gap-2">
-        {LOCALES.map((option) => {
-          const selected = option === locale;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              lang={option}
-              onClick={() => (selected ? undefined : setLocale(option))}
-              className={
-                selected
-                  ? 'border-brand flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-semibold'
-                  : 'border-border hover:border-input flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-medium'
-              }
-            >
-              {NATIVE_NAMES[option]}
-              {selected ? <Check aria-hidden="true" className="text-brand size-4" /> : null}
-            </button>
-          );
-        })}
+    <section aria-labelledby={`${id}-title`} className={`${CARD} @container`}>
+      {/* When the card spans a whole row, the text and the options sit side by side. */}
+      <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+        <div className="flex flex-col gap-4">
+          <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-semibold">
+            <Languages aria-hidden="true" className="text-muted-foreground size-5" />
+            {t.profile.language}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t.profile.languageHint}</p>
+        </div>
+        <div
+          role="radiogroup"
+          aria-labelledby={`${id}-title`}
+          className="flex shrink-0 flex-wrap gap-2"
+        >
+          {LOCALES.map((option) => {
+            const selected = option === locale;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                lang={option}
+                onClick={() => (selected ? undefined : setLocale(option))}
+                className={
+                  selected
+                    ? 'border-brand flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-semibold'
+                    : 'border-border hover:border-input flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-medium'
+                }
+              >
+                {NATIVE_NAMES[option]}
+                {selected ? <Check aria-hidden="true" className="text-brand size-4" /> : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

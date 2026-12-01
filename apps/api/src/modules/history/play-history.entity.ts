@@ -13,7 +13,11 @@ export enum PlayContext {
   Other = 'other',
 }
 
-/** One row per valid play (SPEC §6.4). Rows are immutable, so `playedAt` doubles as `createdAt`. */
+/**
+ * One row per valid play (SPEC §6.4). Rows are immutable, so `playedAt` doubles as
+ * `createdAt`; only `hiddenAt` changes, when the listener removes the play from
+ * their history (it still counts for play stats).
+ */
 @Entity('play_history')
 @Index('IDX_play_history_user_played_at', ['userId', 'playedAt'])
 @Index('UQ_play_history_user_play', ['userId', 'playId'], { unique: true })
@@ -48,4 +52,8 @@ export class PlayHistory {
 
   @Column({ name: 'played_at', type: 'timestamptz', default: () => 'now()' })
   playedAt: Date;
+
+  /** Set when the listener removes this play from their history. */
+  @Column({ name: 'hidden_at', type: 'timestamptz', nullable: true })
+  hiddenAt: Date | null;
 }

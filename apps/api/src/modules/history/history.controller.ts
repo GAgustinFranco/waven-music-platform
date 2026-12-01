@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -38,5 +49,19 @@ export class HistoryController {
   })
   async record(@CurrentUser() user: AuthUser, @Body() body: RecordPlayDto): Promise<void> {
     await this.history.record(user.id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Removed from the history; play stats keep it.' })
+  @ApiBadRequestResponse({ description: '`id` is not a UUID.' })
+  @ApiNotFoundResponse({
+    description: "`HISTORY_ENTRY_NOT_FOUND`: unknown, already removed or someone else's entry.",
+  })
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.history.remove(user.id, id);
   }
 }

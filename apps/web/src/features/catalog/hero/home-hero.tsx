@@ -51,7 +51,10 @@ export function HomeHero({ picks, resume }: { picks: readonly HeroPick[]; resume
   const hello = t.home.greeting[part];
 
   return (
-    <section aria-labelledby="home-hero-title" className="relative h-96 sm:h-92">
+    // The page starts under the sticky header (-mt-16 in the app layout), so the
+    // section is 4rem taller and the backdrop starts below the header: the whole
+    // cover backdrop shows instead of sliding under the header's scrim.
+    <section aria-labelledby="home-hero-title" className="relative h-112 sm:h-108">
       <HeroBackdrop />
       <div className="px-gutter lg:px-gutter-lg absolute inset-x-0 bottom-6 flex max-w-2xl flex-col gap-1.5">
         <h1
@@ -133,7 +136,7 @@ function HeroBackdrop() {
       aria-hidden="true"
       data-hero={design ?? undefined}
       data-paused={visible ? undefined : ''}
-      className="home-hero-backdrop absolute inset-0"
+      className="home-hero-backdrop absolute inset-x-0 top-16 bottom-0"
     >
       {Design ? (
         <Design covers={data?.covers ?? []} pointer={pointer} active={visible && !reduceMotion} />

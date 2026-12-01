@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { type InfiniteData, infiniteQueryOptions } from '@tanstack/react-query';
 import { api } from './client';
 import { toApiError } from './queries';
 import type { components } from './schema';
@@ -31,3 +31,17 @@ export const historyQuery = () =>
     },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+
+/** The cached history without one entry; page cursors stay as the API sent them. */
+export function withoutEntry(
+  data: InfiniteData<HistoryPage, string | null>,
+  entryId: string,
+): InfiniteData<HistoryPage, string | null> {
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((entry) => entry.id !== entryId),
+    })),
+  };
+}

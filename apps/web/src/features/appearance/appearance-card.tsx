@@ -11,7 +11,7 @@ import { BACKDROP_OPTIONS, type Backdrop, type Theme, THEME_OPTIONS } from '@/li
 import { useT } from '@/lib/i18n/i18n-provider';
 
 const CARD =
-  'bg-surface flex flex-col gap-5 rounded-lg p-5 sm:p-6 lg:col-span-2 border border-transparent transition-[border-color,box-shadow] duration-200 ease-standard hover:border-foreground/12 hover:shadow-lg hover:shadow-black/30 focus-within:border-foreground/12';
+  'bg-surface flex flex-col gap-5 rounded-lg p-5 sm:p-6 border border-transparent transition-[border-color,box-shadow] duration-200 ease-standard hover:border-foreground/12 hover:shadow-lg hover:shadow-black/30 focus-within:border-foreground/12';
 
 /**
  * Theme and backdrop picker (Premium). Each preview is a small mock of the app

@@ -162,7 +162,7 @@ export class CatalogService {
       `SELECT "ph"."track_id"
          FROM "play_history" "ph"
          JOIN "tracks" "t" ON "t"."id" = "ph"."track_id"
-        WHERE "ph"."user_id" = $1 AND "t"."status" = $2 AND "t"."deleted_at" IS NULL
+        WHERE "ph"."user_id" = $1 AND "ph"."hidden_at" IS NULL AND "t"."status" = $2 AND "t"."deleted_at" IS NULL
         GROUP BY "ph"."track_id"
         ORDER BY MAX("ph"."played_at") DESC
         LIMIT $3`,

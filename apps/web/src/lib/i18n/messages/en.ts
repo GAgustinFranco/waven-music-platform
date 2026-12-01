@@ -206,6 +206,15 @@ export const en = {
     addError: (name: string) => `Couldn’t add to ${name}. Try again.`,
     created: (name: string) => `Created ${name}`,
     createError: 'Couldn’t create the playlist. Try again.',
+    createTitle: 'Create playlist',
+    createDescription: 'Give it a name. You can change it and add a description later.',
+    createWithTracks: (count: number) =>
+      count === 1
+        ? 'Give it a name. The track will be added to it.'
+        : `Give it a name. The ${count} tracks will be added to it.`,
+    create: 'Create',
+    creating: 'Creating…',
+    defaultName: (n: number) => `My Playlist #${n}`,
     limitTitle: 'You’ve reached 5 playlists',
     limitDescription:
       'The Free plan includes up to 5 playlists. Upgrade to Premium for unlimited playlists and theme switching, or delete a playlist to make room.',
@@ -220,6 +229,9 @@ export const en = {
     emptyTitle: 'Nothing played yet',
     emptyDescription: 'Every track you listen to for 30 seconds or more shows up here.',
     findSomething: 'Find something to play',
+    remove: 'Remove from history',
+    removed: (title: string) => `Removed ${title} from your history`,
+    removeError: 'Couldn’t remove it from your history. Try again.',
   },
   search: {
     placeholder: 'What do you want to listen to?',
