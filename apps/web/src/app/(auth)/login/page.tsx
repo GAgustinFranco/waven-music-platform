@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { GoogleG } from '@/components/icons/google-g';
 import { LoginBackdrop } from '@/features/auth/backdrop/login-backdrop';
@@ -55,6 +56,12 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         >
           <GoogleG className="size-6" />
         </a>
+        <Link
+          href="/privacy"
+          className="text-muted-foreground hover:text-foreground self-center text-xs underline-offset-4 hover:underline"
+        >
+          {t.privacy.link}
+        </Link>
       </div>
     </main>
   );

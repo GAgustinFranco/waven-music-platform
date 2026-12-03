@@ -502,6 +502,46 @@ export const es: Dictionary = {
     playlist: 'Playlist',
     login: 'Iniciar sesión',
     verifyEmail: 'Verificá tu email',
+    privacy: 'Política de privacidad',
+  },
+  privacy: {
+    link: 'Política de privacidad',
+    updated: 'Última actualización: 3 de diciembre de 2026',
+    intro:
+      'Waven es una demo de portfolio de una app de streaming de música, no un servicio comercial. Esta página explica qué guarda sobre vos y para qué.',
+    sections: [
+      {
+        heading: 'Qué guarda Waven',
+        items: [
+          'Tu cuenta: tu email y tu nombre visible. Si entrás con Google, también el nombre y la foto de tu perfil de Google; con email y contraseña, solo un hash seguro de la contraseña.',
+          'Lo que hacés en la app: tus playlists, canciones que te gustan, historial de escucha y tus preferencias de apariencia e idioma.',
+          'Tu plan: si estás en Free o Premium y la referencia de tu suscripción de Mercado Pago. Los pagos corren en el entorno de prueba de Mercado Pago, y Waven nunca ve ni guarda datos de tarjetas.',
+        ],
+      },
+      {
+        heading: 'Para qué se usa',
+        items: [
+          'Solo para que la app funcione: iniciar tu sesión, mostrar tu biblioteca y reproducir música. Nada se vende, se comparte con fines publicitarios ni se usa para rastrearte.',
+        ],
+      },
+      {
+        heading: 'Cookies',
+        items: [
+          'Solo las que la app necesita: cookies seguras que mantienen tu sesión iniciada y una que recuerda tu idioma. No hay cookies de analítica ni de publicidad.',
+        ],
+      },
+      {
+        heading: 'Quién más los maneja',
+        items: [
+          'La app corre en Vercel (web), Render (API), Neon (base de datos) y Cloudflare R2 (audio e imágenes). Google maneja el inicio de sesión con Google y Mercado Pago los pagos, cada uno con su propia política de privacidad.',
+          'Estos proveedores pueden guardar registros técnicos, como direcciones IP, por un tiempo corto.',
+        ],
+      },
+    ],
+    contactHeading: 'Borrar tus datos y contacto',
+    contactBody:
+      'Para borrar tu cuenta y todo lo asociado a ella, o por cualquier consulta sobre esta política, contactá al responsable desde su perfil de GitHub:',
+    backToWaven: 'Volver a Waven',
   },
   admin: {
     title: 'Admin',
