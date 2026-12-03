@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { createTestApp, type TestApp, TRUSTED_HEADERS } from './utils.js';
+import { createTestApp, type TestApp, PRODUCTION_HEADERS, useProductionEnv } from './utils.js';
 
 // The throttler is skipped when NODE_ENV=test (every suite shares one IP). Vitest
 // isolates each file, so booting this one as production turns it back on.
@@ -7,7 +7,7 @@ describe('Auth rate limiting (e2e)', () => {
   let ctx: TestApp;
 
   beforeAll(async () => {
-    process.env['NODE_ENV'] = 'production';
+    useProductionEnv();
     ctx = await createTestApp();
   });
 
@@ -19,7 +19,7 @@ describe('Auth rate limiting (e2e)', () => {
     const attempt = () =>
       request(ctx.server)
         .post('/auth/login')
-        .set(TRUSTED_HEADERS)
+        .set(PRODUCTION_HEADERS)
         .send({ email: 'guess@waven.test', password: 'guess-password' });
 
     for (let i = 0; i < 10; i += 1) {
@@ -35,7 +35,7 @@ describe('Auth rate limiting (e2e)', () => {
     const attempt = () =>
       request(ctx.server)
         .post('/auth/register')
-        .set(TRUSTED_HEADERS)
+        .set(PRODUCTION_HEADERS)
         .send({ email: 'not-an-email', password: 'x', displayName: 'Bot' });
 
     for (let i = 0; i < 10; i += 1) {

@@ -11,3 +11,9 @@ allowBuilds:
   ffmpeg-static: true
   sharp: false
   unrs-resolver: false
+
+# Patched versions of transitive dev tooling flagged by `pnpm audit` (the shadcn
+# and Nest CLIs); same major versions, so nothing else changes.
+overrides:
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.2
+  minimatch@>=11.0.0 <11.0.8: 11.0.10

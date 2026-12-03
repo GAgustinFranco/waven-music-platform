@@ -82,6 +82,38 @@ describe('validateEnv', () => {
   });
 });
 
+describe('validateEnv in production', () => {
+  const PRODUCTION = {
+    ...REQUIRED,
+    NODE_ENV: 'production',
+    WEB_URL: 'https://waven.example.com',
+    MEDIA_PUBLIC_URL: 'https://media.example.com',
+    STREAM_BASE_URL: 'https://waven.example.com/api',
+    STORAGE_DRIVER: 's3',
+    S3_BUCKET: 'waven',
+    S3_ACCESS_KEY_ID: 'key',
+    S3_SECRET_ACCESS_KEY: 'secret',
+  };
+
+  it('accepts a deployable configuration', () => {
+    expect(validateEnv(PRODUCTION).NODE_ENV).toBe(NodeEnv.Production);
+  });
+
+  it.each([
+    ['STORAGE_DRIVER', 'local'],
+    ['MAIL_DRIVER', 'memory'],
+    ['WEB_URL', 'http://waven.example.com'],
+    ['MEDIA_PUBLIC_URL', 'http://media.example.com'],
+    ['STREAM_BASE_URL', 'http://waven.example.com/api'],
+    ['JWT_ACCESS_SECRET', 'local-dev-only-access-secret-change-me-0000'],
+    ['STREAM_TOKEN_SECRET', 'local-dev-only-stream-secret-change-me-0000'],
+  ])('rejects %s=%s', (key, value) => {
+    expect(() => validateEnv({ ...PRODUCTION, [key]: value })).toThrow(
+      new RegExp(`production configuration[\\s\\S]*${key}`),
+    );
+  });
+});
+
 describe('isAuthBypassEnabled', () => {
   it.each([
     [NodeEnv.Test, true, true],

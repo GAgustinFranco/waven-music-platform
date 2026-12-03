@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { createTestApp, type TestApp } from './utils.js';
+import { createTestApp, type TestApp, useProductionEnv } from './utils.js';
 
 // Vitest isolates each file, so changing the env before the app module is
 // imported boots the API exactly as it would run in production.
@@ -7,7 +7,7 @@ describe('Test login route outside e2e runs', () => {
   let ctx: TestApp;
 
   beforeAll(async () => {
-    process.env['NODE_ENV'] = 'production';
+    useProductionEnv();
     ctx = await createTestApp();
   });
 

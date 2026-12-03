@@ -406,6 +406,9 @@ export const en = {
     creatingAccount: 'Creating account…',
     signingIn: 'Signing in…',
     unreachableTitle: 'We can’t reach Waven right now',
+    wakingTitle: 'Waking up the server…',
+    wakingDescription:
+      'The demo runs on a free host that sleeps when idle, so the first visit can take up to a minute.',
     errors: {
       emailRequired: 'Enter your email.',
       emailInvalid: 'Enter a valid email, like name@example.com.',

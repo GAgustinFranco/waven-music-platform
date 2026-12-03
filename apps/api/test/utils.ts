@@ -15,6 +15,30 @@ export interface TestApp {
   server: App;
 }
 
+/** `TRUSTED_HEADERS` for an app booted with `useProductionEnv`. */
+export const PRODUCTION_HEADERS = { Origin: 'https://waven.test', 'X-Requested-With': 'fetch' };
+
+/**
+ * Switches this test file's env to a deployable production configuration (https
+ * origins, the S3 driver and a real mail driver). Call it before `createTestApp`;
+ * Vitest isolates each file, so other suites keep the test env.
+ */
+export function useProductionEnv(): void {
+  Object.assign(process.env, {
+    NODE_ENV: 'production',
+    WEB_URL: 'https://waven.test',
+    CORS_ORIGINS: 'https://waven.test',
+    MEDIA_PUBLIC_URL: 'https://media.waven.test',
+    STREAM_BASE_URL: 'https://waven.test/api',
+    STORAGE_DRIVER: 's3',
+    S3_BUCKET: 'waven-test',
+    S3_ENDPOINT: 'https://s3.waven.test',
+    S3_ACCESS_KEY_ID: 'test-key',
+    S3_SECRET_ACCESS_KEY: 'test-secret',
+    MAIL_DRIVER: 'log',
+  });
+}
+
 /**
  * Boots the real AppModule. Import it lazily so a test can tweak env vars first;
  * `customize` can override providers (for example, a fake payment provider).

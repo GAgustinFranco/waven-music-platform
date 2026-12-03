@@ -408,6 +408,9 @@ export const es: Dictionary = {
     creatingAccount: 'Creando la cuenta…',
     signingIn: 'Iniciando sesión…',
     unreachableTitle: 'No podemos conectarnos con Waven ahora',
+    wakingTitle: 'Despertando el servidor…',
+    wakingDescription:
+      'La demo corre en un servidor gratuito que se duerme si no se usa, así que la primera visita puede tardar hasta un minuto.',
     errors: {
       emailRequired: 'Ingresá tu email.',
       emailInvalid: 'Ingresá un email válido, como nombre@ejemplo.com.',
