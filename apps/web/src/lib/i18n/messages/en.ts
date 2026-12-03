@@ -500,6 +500,46 @@ export const en = {
     playlist: 'Playlist',
     login: 'Sign in',
     verifyEmail: 'Verify your email',
+    privacy: 'Privacy policy',
+  },
+  privacy: {
+    link: 'Privacy policy',
+    updated: 'Last updated: December 3, 2026',
+    intro:
+      'Waven is a portfolio demo of a music streaming app, not a commercial service. This page explains what it stores about you and why.',
+    sections: [
+      {
+        heading: 'What Waven stores',
+        items: [
+          'Your account: your email and display name. If you sign in with Google, also your Google profile name and picture; with email and password, only a secure hash of the password.',
+          'What you do in the app: your playlists, liked songs, listening history and your appearance and language settings.',
+          'Your plan: whether you are on Free or Premium and the reference of your Mercado Pago subscription. Payments run in Mercado Pago’s test environment, and Waven never sees or stores card details.',
+        ],
+      },
+      {
+        heading: 'How it is used',
+        items: [
+          'Only to run the app: signing you in, showing your library and playing music. Nothing is sold, shared for advertising or used to track you.',
+        ],
+      },
+      {
+        heading: 'Cookies',
+        items: [
+          'Only the ones the app needs: secure cookies that keep you signed in and one that remembers your language. There are no analytics or advertising cookies.',
+        ],
+      },
+      {
+        heading: 'Who else handles it',
+        items: [
+          'The app runs on Vercel (web), Render (API), Neon (database) and Cloudflare R2 (audio and images). Google handles Google sign-in and Mercado Pago handles payments, each under its own privacy policy.',
+          'These providers may keep technical logs, such as IP addresses, for a short time.',
+        ],
+      },
+    ],
+    contactHeading: 'Deleting your data and contact',
+    contactBody:
+      'To delete your account and everything linked to it, or for any question about this policy, contact the maintainer through their GitHub profile:',
+    backToWaven: 'Back to Waven',
   },
   admin: {
     title: 'Admin',
