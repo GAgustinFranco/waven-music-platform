@@ -1,0 +1,86 @@
+# Render Blueprint for the API (https://render.com/docs/blueprint-spec).
+# Dashboard → New → Blueprint → pick this repository. Variables with `sync: false`
+# are asked for once in the dashboard and never stored here. See README → Deployment.
+services:
+  - type: web
+    name: waven-api
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: .
+    # Free instances have no pre-deploy step, so migrations run when the service starts
+    # (a no-op when the schema is current). NODE_ENV=development keeps the dev
+    # dependencies (Nest CLI, TypeScript) that the build needs.
+    buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile --filter api... && pnpm -F api build
+    startCommand: pnpm -F api start:prod
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - apps/api/**
+        - pnpm-lock.yaml
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '24'
+      - key: LOG_LEVEL
+        value: info
+      # Neon direct (not pooled) connection string, ending in ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # https://<your-app>.vercel.app (no trailing slash)
+      - key: WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # https://<your-app>.vercel.app/api/auth/google/callback
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: STREAM_TOKEN_SECRET
+        generateValue: true
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      # https://<account-id>.r2.cloudflarestorage.com
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      # Public bucket URL: https://pub-<hash>.r2.dev (or a custom domain)
+      - key: MEDIA_PUBLIC_URL
+        sync: false
+      # https://<your-app>.vercel.app/api
+      - key: STREAM_BASE_URL
+        sync: false
+      # 512 MB of RAM on the free plan: one ffmpeg job at a time.
+      - key: MEDIA_CONCURRENCY
+        value: '1'
+      - key: PAYMENT_MODE
+        value: preapproval
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
+      # https://<your-app>.vercel.app
+      - key: MP_PUBLIC_URL
+        sync: false
+      - key: MP_TEST_PAYER_EMAIL
+        sync: false
+      - key: MAIL_DRIVER
+        value: log

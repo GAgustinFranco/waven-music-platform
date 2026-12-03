@@ -5,6 +5,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { type ReactNode, Suspense, useState } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthBootstrap } from '@/features/auth/auth-bootstrap';
+import { WakingNotice } from '@/features/auth/waking-notice';
 import { ApiError } from '@/lib/api/queries';
 import { I18nProvider } from '@/lib/i18n/i18n-provider';
 import type { Locale } from '@/lib/i18n/locale';
@@ -18,8 +19,11 @@ function createQueryClient() {
       queries: {
         staleTime: 60_000,
         // Client errors (401, 403, 404…) will not fix themselves on retry.
+        // Server and network errors get about 15 s (2 + 4 + 8), enough for the proxy to
+        // reach an API that went back to sleep while the tab sat idle.
         retry: (failureCount, error) =>
-          !(error instanceof ApiError && error.statusCode < 500) && failureCount < 2,
+          !(error instanceof ApiError && error.statusCode < 500) && failureCount < 3,
+        retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 8_000),
       },
     },
   });
@@ -41,6 +45,7 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
               <AuthBootstrap />
             </Suspense>
             {children}
+            <WakingNotice />
             <Toaster />
           </MotionConfig>
         </LazyMotion>

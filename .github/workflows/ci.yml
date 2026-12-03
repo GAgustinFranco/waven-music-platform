@@ -83,3 +83,54 @@ jobs:
       - name: Audit dependencies (non-blocking)
         run: pnpm audit --audit-level high
         continue-on-error: true
+
+  e2e:
+    name: Playwright (main journey)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: waven
+          POSTGRES_PASSWORD: waven
+          POSTGRES_DB: waven_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U waven -d waven_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
+    env:
+      E2E_DATABASE_URL: postgres://waven:waven@localhost:5433/waven_test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm -F web exec playwright install --with-deps chromium
+
+      # Builds the API and the web, migrates the database and starts both servers.
+      - name: Run Playwright
+        run: pnpm -F web e2e
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

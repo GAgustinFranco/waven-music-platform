@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
 import { refreshAccessToken } from './client';
+import { SLOW_REQUEST_MS, WAKE_DEADLINE_MS } from './wake';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -15,7 +16,7 @@ describe('refreshAccessToken', () => {
     vi.stubGlobal('fetch', fetchMock);
     // No Web Locks: refresh directly.
     vi.stubGlobal('navigator', {});
-    useAuthStore.setState({ accessToken: null, status: 'unknown' });
+    useAuthStore.setState({ accessToken: null, status: 'unknown', apiSlow: false });
   });
 
   afterEach(() => {
@@ -40,18 +41,62 @@ describe('refreshAccessToken', () => {
     expect(useAuthStore.getState().status).toBe('anonymous');
   });
 
-  it('marks the API unreachable on a server error instead of signing out', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(500));
+  describe('while the API is down', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
 
-    await expect(refreshAccessToken()).resolves.toBeNull();
-    expect(useAuthStore.getState().status).toBe('unreachable');
-  });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
-  it('marks the API unreachable on a network error', async () => {
-    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    it('marks the API unreachable on a server error instead of signing out', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse(500)));
 
-    await expect(refreshAccessToken()).resolves.toBeNull();
-    expect(useAuthStore.getState().status).toBe('unreachable');
+      const result = refreshAccessToken();
+      await vi.advanceTimersByTimeAsync(WAKE_DEADLINE_MS);
+
+      await expect(result).resolves.toBeNull();
+      expect(useAuthStore.getState().status).toBe('unreachable');
+    });
+
+    it('marks the API unreachable on a network error', async () => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+      const result = refreshAccessToken();
+      await vi.advanceTimersByTimeAsync(WAKE_DEADLINE_MS);
+
+      await expect(result).resolves.toBeNull();
+      expect(useAuthStore.getState().status).toBe('unreachable');
+    });
+
+    it('waits for a sleeping API to wake up and then restores the session', async () => {
+      const proxyError = () => new Response('Bad Gateway', { status: 502 });
+      const loadingPage = () =>
+        new Response('<html>Waking up</html>', { headers: { 'content-type': 'text/html' } });
+      fetchMock
+        // The proxy holds the first refresh while the host boots, then gives up.
+        .mockImplementationOnce(
+          () => new Promise((resolve) => setTimeout(() => resolve(proxyError()), 5_000)),
+        )
+        .mockResolvedValueOnce(loadingPage()) // health
+        .mockResolvedValueOnce(jsonResponse(200, { status: 'ok' })) // health
+        .mockResolvedValueOnce(jsonResponse(200, { accessToken: 'token-2' })); // refresh
+
+      const result = refreshAccessToken();
+      await vi.advanceTimersByTimeAsync(SLOW_REQUEST_MS);
+      expect(useAuthStore.getState()).toMatchObject({ status: 'unknown', apiSlow: true });
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      await expect(result).resolves.toBe('token-2');
+      expect(useAuthStore.getState()).toMatchObject({ status: 'authenticated', apiSlow: false });
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+        '/api/auth/refresh',
+        '/api/health',
+        '/api/health',
+        '/api/auth/refresh',
+      ]);
+    });
   });
 
   it('keeps a signed-in user signed in when a later refresh cannot reach the API', async () => {

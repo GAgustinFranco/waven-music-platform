@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { refreshAccessToken } from '@/lib/api/client';
+import { waitForApi } from '@/lib/api/wake';
 import { useAuthStore } from '@/stores/auth.store';
 
 // /verify-email works without a session, so it never sends anyone to /login.
@@ -11,8 +12,13 @@ const isPublicPage = (pathname: string) => pathname === '/login' || pathname ===
 // Starts restoring the session as soon as this module runs, while React is still
 // hydrating, so the first API calls do not wait for hydration plus a round trip.
 // The effect below shares this request (refreshAccessToken dedupes) or sees it done.
-if (typeof window !== 'undefined' && !isPublicPage(window.location.pathname)) {
-  void refreshAccessToken();
+if (typeof window !== 'undefined') {
+  if (isPublicPage(window.location.pathname)) {
+    // Wakes a sleeping API while the visitor reads the page, so signing in is quick.
+    void waitForApi();
+  } else {
+    void refreshAccessToken();
+  }
 }
 
 /**

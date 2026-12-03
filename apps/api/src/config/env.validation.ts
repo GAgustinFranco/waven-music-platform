@@ -255,7 +255,44 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
     throw new Error(`Invalid environment configuration:\n${details}`);
   }
 
+  const problems = productionProblems(env);
+  if (problems.length > 0) {
+    const details = problems.map((problem) => `  - ${problem}`).join('\n');
+    throw new Error(`Invalid production configuration:\n${details}`);
+  }
+
   return env;
+}
+
+/** Prefix of the placeholder secrets in `.env.example`, which only exist for local runs. */
+const LOCAL_SECRET_PREFIX = 'local-dev-only';
+
+/**
+ * Settings that work in development but break a deployment: the host's disk is
+ * ephemeral (Render), and the session cookies are only `Secure` over https.
+ */
+function productionProblems(env: EnvironmentVariables): string[] {
+  if (env.NODE_ENV !== NodeEnv.Production) {
+    return [];
+  }
+  const problems: string[] = [];
+  if (env.STORAGE_DRIVER !== StorageDriverKind.S3) {
+    problems.push('STORAGE_DRIVER: must be s3 in production (the server disk is ephemeral)');
+  }
+  if (env.MAIL_DRIVER === MailDriverKind.Memory) {
+    problems.push('MAIL_DRIVER: memory is only for tests');
+  }
+  for (const key of ['JWT_ACCESS_SECRET', 'STREAM_TOKEN_SECRET'] as const) {
+    if (env[key].startsWith(LOCAL_SECRET_PREFIX)) {
+      problems.push(`${key}: replace the placeholder from .env.example with a random secret`);
+    }
+  }
+  for (const key of ['WEB_URL', 'MEDIA_PUBLIC_URL', 'STREAM_BASE_URL'] as const) {
+    if (!env[key].startsWith('https://')) {
+      problems.push(`${key}: must use https in production`);
+    }
+  }
+  return problems;
 }
 
 /** True only when the test login route may be registered. */

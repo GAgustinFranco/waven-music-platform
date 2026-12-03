@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { useAuthStore } from '@/stores/auth.store';
 import type { components, paths } from './schema';
+import { beginRequest, isApiResponse, trackSlow, waitForApi } from './wake';
 
 export type Me = components['schemas']['MeDto'];
 export type AccessToken = components['schemas']['AccessTokenDto'];
@@ -30,34 +31,56 @@ function withCrossTabLock<T>(task: () => Promise<T>): Promise<T> {
 export function refreshAccessToken(): Promise<string | null> {
   refreshInFlight ??= (async () => {
     try {
-      const response = await withCrossTabLock(() =>
-        fetch(`${API_BASE_URL}/auth/refresh`, {
-          method: 'POST',
-          headers: CSRF_HEADERS,
-          credentials: 'same-origin',
-        }),
-      );
-      if (response.status >= 500) {
-        // The API (or the proxy in front of it) is down: the session may still be valid.
+      let outcome = await requestRefresh();
+      // While restoring the session, a sleeping API gets the time it needs to wake up.
+      if (
+        outcome === 'down' &&
+        useAuthStore.getState().status === 'unknown' &&
+        (await waitForApi())
+      ) {
+        outcome = await requestRefresh();
+      }
+      if (outcome === 'down') {
+        // The session may still be valid: a signed-in user keeps their state, and a
+        // restore is marked unreachable.
         useAuthStore.getState().markUnreachable();
         return null;
       }
-      if (!response.ok) {
+      if (outcome === 'rejected') {
         useAuthStore.getState().clear();
         return null;
       }
-      const { accessToken } = (await response.json()) as AccessToken;
-      useAuthStore.getState().setAccessToken(accessToken);
-      return accessToken;
-    } catch {
-      // Network error: a signed-in user keeps their state; a restore is marked unreachable.
-      useAuthStore.getState().markUnreachable();
-      return null;
+      useAuthStore.getState().setAccessToken(outcome.accessToken);
+      return outcome.accessToken;
     } finally {
       refreshInFlight = null;
     }
   })();
   return refreshInFlight;
+}
+
+/** One refresh call: `down` when the API (or the proxy in front of it) did not answer. */
+async function requestRefresh(): Promise<AccessToken | 'rejected' | 'down'> {
+  try {
+    const response = await trackSlow(
+      withCrossTabLock(() =>
+        fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          headers: CSRF_HEADERS,
+          credentials: 'same-origin',
+        }),
+      ),
+    );
+    if (response.status >= 500 || !isApiResponse(response)) {
+      return 'down';
+    }
+    if (!response.ok) {
+      return 'rejected';
+    }
+    return (await response.json()) as AccessToken;
+  } catch {
+    return 'down';
+  }
 }
 
 export async function logout(): Promise<void> {
@@ -110,5 +133,28 @@ const authMiddleware: Middleware = {
   },
 };
 
+const pendingTimers = new Map<string, () => void>();
+
+/**
+ * Times reads and sign-in calls so a slow one shows the "waking up" notice. Other
+ * writes, like uploads, are slow on their own and are left out.
+ */
+const wakeMiddleware: Middleware = {
+  onRequest({ request, schemaPath, id }) {
+    if (request.method === 'GET' || isAuthRoute(schemaPath)) {
+      pendingTimers.set(id, beginRequest());
+    }
+    return request;
+  },
+  onResponse({ id }) {
+    pendingTimers.get(id)?.();
+    pendingTimers.delete(id);
+  },
+  onError({ id }) {
+    pendingTimers.get(id)?.();
+    pendingTimers.delete(id);
+  },
+};
+
 export const api = createClient<paths>({ baseUrl: API_BASE_URL, credentials: 'same-origin' });
-api.use(authMiddleware);
+api.use(wakeMiddleware, authMiddleware);

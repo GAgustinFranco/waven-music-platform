@@ -12,6 +12,7 @@ next-env.d.ts
 # Tests
 coverage/
 playwright-report/
+apps/web/e2e/.state/
 test-results/
 
 # Environment (only .env.example is committed)
