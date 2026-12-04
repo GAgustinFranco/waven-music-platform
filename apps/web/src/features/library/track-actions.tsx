@@ -24,6 +24,7 @@ import { myPlaylistsQuery } from '@/lib/api/library';
 import { useLibrary } from './library-provider';
 import { useAddToPlaylist, useToggleFavorite } from './mutations';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 /** Sparks thrown out of the heart when a song is liked: six directions, 60° apart. */
 const SPARKS = Array.from({ length: 6 }, (_, index) => {
@@ -176,14 +177,16 @@ function PlaylistChoices({ track }: { track: Track }) {
             add.mutate(
               { playlistId: playlist.id, trackIds: [track.id] },
               {
-                onSuccess: () => toast.success(t.library.added(playlist.name)),
-                onError: () => toast.error(t.library.addError(playlist.name)),
+                onSuccess: () =>
+                  toast.success(t.library.added(playlistDisplayName(playlist.name, t))),
+                onError: () =>
+                  toast.error(t.library.addError(playlistDisplayName(playlist.name, t))),
               },
             )
           }
         >
           <ListMusic aria-hidden="true" />
-          <span className="truncate">{playlist.name}</span>
+          <span className="truncate">{playlistDisplayName(playlist.name, t)}</span>
         </DropdownMenuItem>
       ))}
     </>

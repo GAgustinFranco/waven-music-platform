@@ -15,6 +15,7 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { myPlaylistsQuery } from '@/lib/api/library';
 import { useLibrary } from './library-provider';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 export function LibraryView() {
   const t = useT();
@@ -76,7 +77,7 @@ export function LibraryView() {
             <li key={playlist.id}>
               <MediaCard
                 href={`/playlists/${playlist.id}`}
-                title={playlist.name}
+                title={playlistDisplayName(playlist.name, t)}
                 subtitle={`${t.library.playlist} · ${t.count.tracks(playlist.trackCount)}`}
                 image={null}
                 cover={

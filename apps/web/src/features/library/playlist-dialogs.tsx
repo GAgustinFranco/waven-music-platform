@@ -15,6 +15,7 @@ import {
 import type { PlaylistDetail } from '@/lib/api/library';
 import { useDeletePlaylist, useUpdatePlaylist } from './mutations';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 const NAME_MAX = 100;
 const DESCRIPTION_MAX = 300;
@@ -41,7 +42,7 @@ export function EditPlaylistDialog({ playlist, open, onOpenChange }: DialogProps
 function EditPlaylistForm({ playlist, onDone }: { playlist: PlaylistDetail; onDone: () => void }) {
   const t = useT();
   const id = useId();
-  const [name, setName] = useState(playlist.name);
+  const [name, setName] = useState(playlistDisplayName(playlist.name, t));
   const [description, setDescription] = useState(playlist.description ?? '');
   const update = useUpdatePlaylist(playlist.id);
   const trimmed = name.trim();
@@ -131,7 +132,7 @@ export function DeletePlaylistDialog({ playlist, open, onOpenChange }: DialogPro
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog">
-        <DialogTitle>{t.library.deleteTitle(playlist.name)}</DialogTitle>
+        <DialogTitle>{t.library.deleteTitle(playlistDisplayName(playlist.name, t))}</DialogTitle>
         <DialogDescription>{t.library.deleteDescription}</DialogDescription>
         {remove.isError ? (
           <p role="alert" className="text-danger text-sm">
@@ -151,7 +152,7 @@ export function DeletePlaylistDialog({ playlist, open, onOpenChange }: DialogPro
             onClick={() =>
               remove.mutate(undefined, {
                 onSuccess: () => {
-                  toast.success(t.library.deleted(playlist.name));
+                  toast.success(t.library.deleted(playlistDisplayName(playlist.name, t)));
                   router.push('/library');
                 },
               })
