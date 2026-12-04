@@ -7,6 +7,7 @@ export const en = {
   nav: {
     home: 'Home',
     search: 'Search',
+    searchPlaceholder: 'Search songs, artists or albums',
     library: 'Library',
     premium: 'Premium',
     main: 'Main',

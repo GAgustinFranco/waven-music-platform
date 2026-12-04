@@ -31,16 +31,17 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         <Sidebar />
 
         <AppScrollArea className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <header className="bg-scrim px-gutter lg:px-gutter-lg sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between backdrop-blur-md md:justify-end">
+          {/* Phones: logo left, actions right. Tablet up: the search field is centered between two equal columns. */}
+          <header className="bg-scrim px-gutter lg:px-gutter-lg sticky top-0 z-40 flex h-16 shrink-0 items-center gap-2 backdrop-blur-md md:grid md:grid-cols-[1fr_minmax(0,32rem)_1fr] md:gap-4">
             <Link
               href="/"
-              className="in-data-compact-bar:invisible flex items-center gap-2 rounded-md text-lg font-semibold tracking-tight md:hidden"
+              className="in-data-compact-bar:invisible mr-auto flex items-center gap-2 rounded-md text-lg font-semibold tracking-tight md:hidden"
             >
               <AudioLines aria-hidden="true" className="text-brand size-6" />
               Waven
             </Link>
-            <div className="flex items-center gap-2">
-              <PaletteTrigger />
+            <PaletteTrigger className="md:col-start-2" />
+            <div className="flex items-center gap-2 md:col-start-3 md:justify-self-end">
               <NotificationBell />
               <UserMenu />
             </div>
