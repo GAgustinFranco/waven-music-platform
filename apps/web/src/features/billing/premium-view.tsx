@@ -3,13 +3,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, ExternalLink, Gem, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useId } from 'react';
+import { useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useId } from 'react';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
+import { CHECKOUT_CHANNEL, TAKEN_PARAM, takeOverReturns } from './checkout-handoff';
 import { openCheckoutTab } from './checkout-tab';
 import { useCheckout } from './mutations';
 import { PremiumBackdrop } from './premium-backdrop';
@@ -28,6 +30,21 @@ export function PremiumView() {
     enabled: ready,
     refetchOnWindowFocus: 'always',
   });
+  const router = useRouter();
+  // One-time checkouts run in their own tab: when Mercado Pago sends the buyer back
+  // there, this page shows the result and that tab closes (see checkout-handoff.ts).
+  const onetime = plans.data?.mode === 'onetime';
+  useEffect(() => {
+    if (!onetime || typeof BroadcastChannel === 'undefined') {
+      return;
+    }
+    const channel = new BroadcastChannel(CHECKOUT_CHANNEL);
+    const stop = takeOverReturns(channel, () => router.push(`/billing/return?${TAKEN_PARAM}=1`));
+    return () => {
+      stop();
+      channel.close();
+    };
+  }, [onetime, router]);
 
   if (plans.isPending || status.isPending) {
     return <PremiumSkeleton />;
@@ -52,7 +69,7 @@ export function PremiumView() {
   const current = status.data;
 
   return (
-    <div className="px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10">
+    <div className="premium-page px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10">
       <PremiumBackdrop />
       <header className="flex max-w-2xl flex-col gap-2">
         <p className="text-brand-2 flex items-center gap-2 text-sm font-semibold">
@@ -65,7 +82,7 @@ export function PremiumView() {
         </p>
       </header>
 
-      <div className="grid max-w-4xl gap-6 md:grid-cols-2">
+      <div className="grid max-w-(--premium-cards) gap-6 md:grid-cols-2">
         {plans.data.items.map((plan) => (
           <PlanCard
             key={plan.id}
@@ -250,7 +267,7 @@ function PremiumSkeleton() {
   const t = useT();
   return (
     <div
-      className="px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10"
+      className="premium-page px-gutter lg:px-gutter-lg @container relative isolate flex flex-1 flex-col gap-8 pt-20 pb-10"
       aria-busy="true"
     >
       <PremiumBackdrop />
@@ -260,7 +277,7 @@ function PremiumSkeleton() {
         <Skeleton className="h-10 w-80 max-w-full" />
         <Skeleton className="h-5 w-full" />
       </div>
-      <div className="grid max-w-4xl gap-6 md:grid-cols-2">
+      <div className="grid max-w-(--premium-cards) gap-6 md:grid-cols-2">
         <Skeleton className="h-72 rounded-lg" />
         <Skeleton className="h-72 rounded-lg" />
       </div>

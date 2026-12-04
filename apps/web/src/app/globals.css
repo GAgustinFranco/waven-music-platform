@@ -631,6 +631,15 @@
    * equalizer only show once there is free room to the right of the cards.
    * Everything is faint, so the header text stays AA on any theme and backdrop.
    */
+  /*
+   * The plan cards (and the test card guide under them) take about two thirds
+   * of the page on wide screens, so they lead and the equalizer gets the rest:
+   * never under 56rem (two cards side by side) nor over 88rem. Resolved where it
+   * is used, so cqi is the page's width.
+   */
+  .premium-page {
+    --premium-cards: clamp(56rem, 64cqi, 88rem);
+  }
   .premium-backdrop {
     position: absolute;
     inset: 0;
@@ -704,11 +713,11 @@
         transparent 75%
       );
     }
-    /* Starts past the cards (max-w-4xl) with a gap, so it never sits under them. */
+    /* Starts past the cards (--premium-cards) with a gap, so it never sits under them. */
     .premium-eq {
       display: flex;
       position: absolute;
-      left: calc(56rem + var(--spacing-gutter-lg) + 4cqi);
+      left: calc(var(--premium-cards) + var(--spacing-gutter-lg) + 4cqi);
       right: calc(var(--spacing-gutter-lg) + 4cqi);
       top: 30%;
       height: min(40%, 22rem);

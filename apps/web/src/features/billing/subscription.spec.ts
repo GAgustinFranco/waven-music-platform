@@ -5,9 +5,11 @@ import {
   describeSubscription,
   formatPrice,
   planFeatures,
+  planLabel,
   priceFormat,
 } from './subscription';
 import { en } from '@/lib/i18n/messages/en';
+import { es } from '@/lib/i18n/messages/es';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 
@@ -121,5 +123,27 @@ describe('planFeatures', () => {
       'High-quality audio (320 kbps)',
       'Liked Songs and listening history',
     ]);
+  });
+});
+
+describe('planLabel', () => {
+  it('names the Free plan', () => {
+    expect(planLabel('free', null, en, 'en')).toBe('Free plan');
+  });
+
+  it('names an active Premium plan', () => {
+    expect(planLabel('premium', subscription({}), en, 'en')).toBe('Premium plan');
+    expect(planLabel('premium', undefined, en, 'en')).toBe('Premium plan');
+  });
+
+  it('says when a cancelled Premium plan ends', () => {
+    const cancelled = subscription({ status: 'cancelled', cancelledAt: NOW.toISOString() });
+    expect(planLabel('premium', cancelled, en, 'en')).toBe('Premium plan · ends Dec 21');
+    expect(planLabel('premium', cancelled, es, 'es')).toMatch(/^Plan Premium · termina el 21 dic/);
+  });
+
+  it('says Free once a cancelled subscription has ended', () => {
+    const cancelled = subscription({ status: 'cancelled' });
+    expect(planLabel('free', cancelled, en, 'en')).toBe('Free plan');
   });
 });

@@ -39,6 +39,30 @@ export function formatLongDate(iso: string | null, locale: Locale): string | nul
     : dateFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
 }
 
+/**
+ * The plan line of the account menu. A cancelled subscription keeps Premium
+ * until its period ends, so the line says when it ends instead of only
+ * "Premium plan".
+ */
+export function planLabel(
+  plan: BillingStatus['plan'],
+  subscription: Subscription | null | undefined,
+  t: Dictionary,
+  locale: Locale,
+): string {
+  if (plan !== 'premium') {
+    return t.userMenu.freePlan;
+  }
+  const end =
+    subscription?.status === 'cancelled' && subscription.currentPeriodEnd
+      ? new Date(subscription.currentPeriodEnd)
+      : null;
+  if (!end || Number.isNaN(end.getTime())) {
+    return t.userMenu.premiumPlan;
+  }
+  return t.userMenu.premiumEnds(dateFormat(locale, { day: 'numeric', month: 'short' }).format(end));
+}
+
 export type CheckoutOutcome = 'waiting' | 'premium' | 'not-completed';
 
 /**

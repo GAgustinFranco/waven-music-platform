@@ -18,6 +18,7 @@ export const en = {
     loading: 'Loading your account',
     premiumPlan: 'Premium plan',
     freePlan: 'Free plan',
+    premiumEnds: (date: string) => `Premium plan · ends ${date}`,
     profile: 'Profile and plan',
     admin: 'Admin panel',
     signOut: 'Sign out',
