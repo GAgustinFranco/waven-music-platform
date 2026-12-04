@@ -482,7 +482,6 @@ export const es: Dictionary = {
       count > 0
         ? `Notificaciones, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}`
         : 'Notificaciones',
-    markAll: 'Marcar todas como leídas',
     loading: 'Cargando notificaciones…',
     loadError: 'No se pudieron cargar las notificaciones.',
     caughtUp: 'Estás al día.',
