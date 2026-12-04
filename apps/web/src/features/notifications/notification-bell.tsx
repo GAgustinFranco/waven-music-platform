@@ -1,10 +1,16 @@
 'use client';
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { Bell, Gem, MailWarning, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type MouseEvent, type ReactNode, useId, useMemo, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useSessionReady } from '@/features/auth/use-session-ready';
@@ -15,7 +21,10 @@ import {
   markNotificationRead,
   notificationKeys,
   notificationsQuery,
+  type NotificationsPage,
   type NotificationType,
+  unreadIds,
+  withAllRead,
 } from '@/lib/api/notifications';
 import { meQuery } from '@/lib/api/queries';
 import { cn } from 'cn';
@@ -29,14 +38,17 @@ const ICONS: Record<NotificationType, typeof Bell> = {
 
 /**
  * The header's bell: a badge with what needs attention and a popover with the
- * notifications. Opening it marks nothing; a notification is read when it is
- * clicked, or all at once with "Mark all as read" (docs/SPEC.md, Assumptions).
+ * notifications. Opening it marks every notification read, so the badge drops
+ * at once; the ones that were new stay highlighted until it closes
+ * (docs/SPEC.md, Assumptions).
  */
 export function NotificationBell() {
   const t = useT();
   const locale = useLocale();
   const ready = useSessionReady();
   const [open, setOpen] = useState(false);
+  /** Notifications that were unread when this opening of the popover saw them. */
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const router = useRouter();
   const headingId = useId();
   const queryClient = useQueryClient();
@@ -51,7 +63,34 @@ export function NotificationBell() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all });
   const markRead = useMutation({ mutationFn: markNotificationRead, onSettled: refresh });
-  const markAll = useMutation({ mutationFn: markAllNotificationsRead, onSettled: refresh });
+  const markAll = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.list() });
+      const data = queryClient.getQueryData<InfiniteData<NotificationsPage>>(
+        notificationKeys.list(),
+      );
+      if (!data) {
+        return;
+      }
+      const ids = unreadIds(data.pages);
+      setFresh((current) => new Set([...current, ...ids]));
+      const readAt = new Date().toISOString();
+      queryClient.setQueryData<InfiniteData<NotificationsPage>>(notificationKeys.list(), {
+        ...data,
+        pages: data.pages.map((page) => withAllRead(page, readAt)),
+      });
+    },
+    onSettled: refresh,
+  });
+  const { isPending: marking, mutate: markAllRead } = markAll;
+
+  // Seeing the list reads it: on opening, and for anything a refetch brings in while open.
+  useEffect(() => {
+    if (open && unread > 0 && !marking) {
+      markAllRead();
+    }
+  }, [open, unread, marking, markAllRead]);
 
   if (!ready) {
     return null;
@@ -64,6 +103,7 @@ export function NotificationBell() {
       markRead.mutate(notification.id);
     }
     setOpen(false);
+    setFresh(new Set());
   }
 
   /**
@@ -85,7 +125,15 @@ export function NotificationBell() {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setFresh(new Set());
+        }
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -110,24 +158,10 @@ export function NotificationBell() {
         aria-labelledby={headingId}
         className="flex max-h-[min(32rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))] flex-col p-0"
       >
-        <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
+        <div className="border-border border-b px-4 py-3">
           <h2 id={headingId} className="text-sm font-semibold">
             {t.notifications.title}
           </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            // aria-disabled instead of disabled: the button keeps focus once it has done its job.
-            aria-disabled={unread === 0 || markAll.isPending}
-            className="aria-disabled:text-muted-foreground aria-disabled:cursor-default aria-disabled:hover:bg-transparent"
-            onClick={() => {
-              if (unread > 0 && !markAll.isPending) {
-                markAll.mutate();
-              }
-            }}
-          >
-            {t.notifications.markAll}
-          </Button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -167,7 +201,7 @@ export function NotificationBell() {
                     title={copy.title}
                     body={copy.body}
                     time={formatRelativeTime(notification.createdAt, t, locale)}
-                    highlighted={!notification.readAt}
+                    highlighted={!notification.readAt || fresh.has(notification.id)}
                   />
                 );
                 return (

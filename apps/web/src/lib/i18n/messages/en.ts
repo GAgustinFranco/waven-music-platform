@@ -481,7 +481,6 @@ export const en = {
       count > 0
         ? `Notifications, ${count} need${count === 1 ? 's' : ''} attention`
         : 'Notifications',
-    markAll: 'Mark all as read',
     loading: 'Loading notifications…',
     loadError: 'Notifications could not be loaded.',
     caughtUp: 'You’re all caught up.',

@@ -44,6 +44,24 @@ export function attentionCount(page: Pick<NotificationsPage, 'unreadCount' | 're
   return page.unreadCount + page.reminders.length;
 }
 
+/** Ids of the loaded notifications that are still unread, newest first. */
+export function unreadIds(pages: readonly Pick<NotificationsPage, 'items'>[]): string[] {
+  return pages.flatMap((page) => page.items.filter((item) => !item.readAt).map((item) => item.id));
+}
+
+/**
+ * A page as it reads once every notification is marked read at `readAt`:
+ * already read ones keep their time and the unread count drops to zero.
+ * Reminders are untouched; only resolving them makes them go.
+ */
+export function withAllRead(page: NotificationsPage, readAt: string): NotificationsPage {
+  return {
+    ...page,
+    unreadCount: 0,
+    items: page.items.map((item) => (item.readAt ? item : { ...item, readAt })),
+  };
+}
+
 export async function markNotificationRead(id: string): Promise<AppNotification> {
   const { data, error, response } = await api.PATCH('/notifications/{id}/read', {
     params: { path: { id } },
