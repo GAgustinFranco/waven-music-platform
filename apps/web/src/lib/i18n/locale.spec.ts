@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, localeCookie, resolveLocale } from './locale';
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  LANGUAGE_NAMES,
+  LOCALE_COOKIE,
+  LOCALES,
+  languageOptions,
+  localeCookie,
+  resolveLocale,
+} from './locale';
 
 describe('resolveLocale', () => {
   it('keeps a supported locale', () => {
@@ -32,5 +41,19 @@ describe('localeCookie', () => {
     expect(cookie).toContain('Path=/');
     expect(cookie).toContain(`Max-Age=${60 * 60 * 24 * 365}`);
     expect(cookie).toContain('SameSite=Lax');
+  });
+});
+
+describe('languageOptions', () => {
+  it('offers every language once, English (the default) first', () => {
+    const options = languageOptions();
+    expect(options.map((option) => option.locale)).toEqual([...LOCALES]);
+    expect(options[0]).toEqual({ locale: DEFAULT_LOCALE, name: 'English' });
+    expect(options[1]).toEqual({ locale: 'es', name: 'Español' });
+  });
+
+  it('names each language in itself, never twice the same', () => {
+    const names = Object.values(LANGUAGE_NAMES);
+    expect(new Set(names).size).toBe(LOCALES.length);
   });
 });

@@ -3,13 +3,10 @@
 import { Check, Languages } from 'lucide-react';
 import { useId } from 'react';
 import { useLocale, useSetLocale, useT } from '@/lib/i18n/i18n-provider';
-import { LOCALES, type Locale } from '@/lib/i18n/locale';
+import { languageOptions } from '@/lib/i18n/locale';
 
 const CARD =
   'bg-surface flex flex-col gap-4 rounded-lg p-5 sm:p-6 border border-transparent transition-[border-color,box-shadow] duration-200 ease-standard hover:border-foreground/12 hover:shadow-lg hover:shadow-black/30 focus-within:border-foreground/12';
-
-/** Each language is named in itself, so it can be found whatever language is on. */
-const NATIVE_NAMES: Record<Locale, string> = { en: 'English', es: 'Español' };
 
 /**
  * The interface language (Free and Premium). It is kept per device in a cookie,
@@ -37,7 +34,7 @@ export function LanguageCard() {
           aria-labelledby={`${id}-title`}
           className="flex shrink-0 flex-wrap gap-2"
         >
-          {LOCALES.map((option) => {
+          {languageOptions().map(({ locale: option, name }) => {
             const selected = option === locale;
             return (
               <button
@@ -46,6 +43,8 @@ export function LanguageCard() {
                 role="radio"
                 aria-checked={selected}
                 lang={option}
+                // A language name must never be machine translated ("English" → "Español").
+                translate="no"
                 onClick={() => (selected ? undefined : setLocale(option))}
                 className={
                   selected
@@ -53,7 +52,7 @@ export function LanguageCard() {
                     : 'border-border hover:border-input flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-medium'
                 }
               >
-                {NATIVE_NAMES[option]}
+                {name}
                 {selected ? <Check aria-hidden="true" className="text-brand size-4" /> : null}
               </button>
             );

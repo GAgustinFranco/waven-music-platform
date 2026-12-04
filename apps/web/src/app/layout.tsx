@@ -11,6 +11,8 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 export const metadata: Metadata = {
   title: { default: 'Waven', template: '%s · Waven' },
   description: 'Stream music, build playlists and discover new artists.',
+  // Chrome's own opt-out from Google Translate, next to `translate="no"` on <html>.
+  other: { google: 'notranslate' },
 };
 
 /** Reads the language cookie, so the streamed HTML is already in the visitor's language. */
@@ -23,8 +25,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     // The UI is dark theme only (see docs/SPEC.md). `lang` follows the chosen language
     // once the I18nProvider mounts; the static shell says English, the default.
+    // `translate="no"`: Waven ships its own Spanish, so browser machine translation is
+    // turned off (it rewrote the "English" option as "Español" and hid the real default).
     <html
       lang="en"
+      translate="no"
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
