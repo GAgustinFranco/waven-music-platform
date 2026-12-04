@@ -133,6 +133,6 @@ One phase per session. Within each phase, backend first and frontend second. A p
 - README with Mermaid, screenshots, setup in ≤ 5 commands and a link to `/docs`; security review and `pnpm audit`.
 
 **Acceptance criteria**
-- [ ] The public demo works with login, playback and a sandbox upgrade.
-- [ ] Playwright is green in CI.
-- [ ] A fresh clone starts the app by following the README.
+- [x] The public demo works with login, playback and a sandbox upgrade.
+- [x] Playwright is green in CI.
+- [x] A fresh clone starts the app by following the README.
