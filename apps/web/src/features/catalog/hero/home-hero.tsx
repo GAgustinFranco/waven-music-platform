@@ -9,6 +9,7 @@ import { usePointer } from '@/features/auth/backdrop/shared';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { type ImageSet, showcaseQuery } from '@/lib/api/catalog';
 import { meQuery } from '@/lib/api/queries';
+import { useHydrated } from '@/lib/use-hydrated';
 import { HeroFlow } from './hero-flow';
 import { HeroFloat } from './hero-float';
 import { HeroMosaic } from './hero-mosaic';
@@ -46,7 +47,10 @@ export function HomeHero({ picks, resume }: { picks: readonly HeroPick[]; resume
   const t = useT();
   const ready = useSessionReady();
   const { data: me } = useQuery({ ...meQuery(), enabled: ready });
-  const firstName = me?.displayName.trim().split(/\s+/)[0];
+  // The session may be restored (and `me` cached) before hydration, but the server
+  // never has it: the name joins the greeting only after hydrating.
+  const hydrated = useHydrated();
+  const firstName = hydrated ? me?.displayName.trim().split(/\s+/)[0] : undefined;
   const part = useSyncExternalStore(noopSubscribe, greetingNow, () => 'welcome' as const);
   const hello = t.home.greeting[part];
 
