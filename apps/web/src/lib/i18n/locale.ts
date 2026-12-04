@@ -5,6 +5,13 @@ export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'en';
 
+/** Each language is named in itself, so it can be found whatever language is on. */
+export const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', es: 'Español' };
+
+/** The options of the language picker, in order: English (the default) first. */
+export const languageOptions = (): { locale: Locale; name: string }[] =>
+  LOCALES.map((locale) => ({ locale, name: LANGUAGE_NAMES[locale] }));
+
 /** Read on the server so the first render is already in the right language. */
 export const LOCALE_COOKIE = 'waven-locale';
 
