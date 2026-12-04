@@ -5,6 +5,7 @@ export const es: Dictionary = {
   nav: {
     home: 'Inicio',
     search: 'Buscar',
+    searchPlaceholder: 'Buscar canciones, artistas o álbumes',
     library: 'Biblioteca',
     premium: 'Premium',
     main: 'Principal',
