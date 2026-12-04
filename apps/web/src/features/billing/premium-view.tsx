@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Check, Gem, Loader2 } from 'lucide-react';
+import { Check, ExternalLink, Gem, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
@@ -10,8 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
+import { openCheckoutTab } from './checkout-tab';
 import { useCheckout } from './mutations';
 import { PremiumBackdrop } from './premium-backdrop';
+import { SandboxGuide } from './sandbox-guide';
 import { planFeatures, priceFormat } from './subscription';
 import { useT } from '@/lib/i18n/i18n-provider';
 
@@ -70,7 +72,12 @@ export function PremiumView() {
         ))}
       </div>
 
-      <p className="text-muted-foreground max-w-2xl text-sm">{t.billing.sandboxNote}</p>
+      {/* Checkout Pro takes a guest card payment; subscriptions need a test buyer account instead. */}
+      {recurring ? (
+        <p className="text-muted-foreground max-w-2xl text-sm">{t.billing.sandboxNote}</p>
+      ) : (
+        <SandboxGuide />
+      )}
     </div>
   );
 }
@@ -125,22 +132,30 @@ function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProp
         ))}
       </ul>
 
-      {premium ? <PremiumAction current={current} subscriptionStatus={subscriptionStatus} /> : null}
+      {premium ? (
+        <PremiumAction
+          current={current}
+          recurring={recurring}
+          subscriptionStatus={subscriptionStatus}
+        />
+      ) : null}
     </section>
   );
 }
 
 function PremiumAction({
   current,
+  recurring,
   subscriptionStatus,
 }: {
   current: boolean;
+  recurring: boolean;
   subscriptionStatus: string | null;
 }) {
   const t = useT();
   const checkout = useCheckout();
-  // The mutation stays pending while the browser leaves for Mercado Pago.
-  const busy = checkout.isPending || checkout.isSuccess;
+  // When the app itself leaves for Mercado Pago, the button stays busy until it does.
+  const busy = checkout.isPending || (checkout.isSuccess && checkout.variables === null);
 
   // A cancelled subscription can still give Premium until its period ends; the user may subscribe again.
   const open =
@@ -168,7 +183,8 @@ function PremiumAction({
     <Button
       className="bg-brand text-primary-foreground hover:bg-brand-hover mt-auto"
       disabled={busy}
-      onClick={() => checkout.mutate()}
+      // The one-time checkout opens in a new tab, so the test card guide stays in view.
+      onClick={() => checkout.mutate(recurring ? null : openCheckoutTab(t.billing.opening))}
     >
       {busy ? (
         <>
@@ -179,6 +195,12 @@ function PremiumAction({
         <>
           <Gem aria-hidden="true" />
           {current ? t.billing.subscribeAgain : t.billing.getPremium}
+          {recurring ? null : (
+            <>
+              <ExternalLink aria-hidden="true" />
+              <span className="sr-only">{` ${t.billing.newTab}`}</span>
+            </>
+          )}
         </>
       )}
     </Button>

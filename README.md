@@ -153,6 +153,8 @@ In [Your integrations](https://www.mercadopago.com.ar/developers/panel/app), sig
 - **Webhooks → URL (production mode):** `<web>/api/webhooks/mercadopago`, events **Payments** and **Plans and subscriptions**. The secret signature is `MP_WEBHOOK_SECRET`.
 - The test seller's access token is `MP_ACCESS_TOKEN` and the test buyer's email is `MP_TEST_PAYER_EMAIL`.
 
+With `PAYMENT_MODE=onetime` (Checkout Pro, a 30-day pass) visitors pay as Mercado Pago guests, without a test account. The Premium page opens the checkout in a new tab, walks them through it and shows Mercado Pago's public test card with copy buttons: Mastercard `5031 7557 3453 0604`, CVV `123`, expiry `11/30`, cardholder name `APRO` (approves the payment) and DNI `12345678`. It is a sandbox card, so no real money is charged. With `PAYMENT_MODE=preapproval` (a monthly subscription) the payer must sign in as the test buyer instead, and the page shows that note.
+
 A webhook that arrives while the API sleeps waits for it to wake up (Vercel's proxy waits up to 120 s), and Mercado Pago retries failed notifications anyway.
 
 ### 8. Seed the catalog from your machine
