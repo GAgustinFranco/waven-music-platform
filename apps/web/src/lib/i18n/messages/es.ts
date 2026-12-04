@@ -339,6 +339,40 @@ export const es: Dictionary = {
     introOnetime: 'Un pago con Mercado Pago te da 30 días de Premium. No se renueva solo.',
     sandboxNote:
       'Los pagos usan el sandbox de Mercado Pago: usá una cuenta de comprador de prueba, nunca una tarjeta real.',
+    guide: {
+      title: 'Cómo probar Premium',
+      intro:
+        'Los pagos usan el modo de prueba de Mercado Pago. Pagá con la tarjeta de prueba de abajo: no es una tarjeta real, así que no se cobra dinero real.',
+      steps: [
+        'Elegí “Obtener Premium”. Mercado Pago se abre en otra pestaña, así esta guía queda acá.',
+        'Elegí pagar con tarjeta de crédito o débito. No necesitás una cuenta de Mercado Pago ni iniciar sesión.',
+        'Ingresá los datos de la tarjeta de prueba. Cada uno tiene un botón para copiarlo.',
+        'Confirmá el pago. Volvés a Waven con Premium.',
+      ],
+      cardTitle: 'Tarjeta de prueba (Mastercard)',
+      fields: {
+        number: 'Número de tarjeta',
+        cvv: 'Código de seguridad',
+        expiry: 'Vencimiento',
+        name: 'Nombre del titular',
+        document: 'Documento (DNI)',
+      },
+      copy: {
+        number: 'Copiar el número de tarjeta',
+        cvv: 'Copiar el código de seguridad',
+        expiry: 'Copiar el vencimiento',
+        name: 'Copiar el nombre del titular',
+        document: 'Copiar el número de documento',
+      },
+      copied: {
+        number: 'Número de tarjeta copiado',
+        cvv: 'Código de seguridad copiado',
+        expiry: 'Vencimiento copiado',
+        name: 'Nombre del titular copiado',
+        document: 'Número de documento copiado',
+      },
+      copyFailed: 'No se pudo copiar. Seleccioná el texto y copialo a mano.',
+    },
     perMonth: 'mes',
     perThirtyDays: '30 días',
     notePending: 'Hay un pago esperando la confirmación de Mercado Pago.',
@@ -348,6 +382,7 @@ export const es: Dictionary = {
     opening: 'Abriendo Mercado Pago…',
     subscribeAgain: 'Suscribirme de nuevo',
     getPremium: 'Obtener Premium',
+    newTab: '(se abre en otra pestaña)',
     features: {
       unlimited: 'Playlists ilimitadas',
       upTo: (max: number) => `Hasta ${max} playlists`,

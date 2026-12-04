@@ -337,6 +337,40 @@ export const en = {
       'One payment with Mercado Pago gives you 30 days of Premium. It doesn’t renew by itself.',
     sandboxNote:
       'Payments run in the Mercado Pago sandbox: use a test buyer account, never a real card.',
+    guide: {
+      title: 'How to try Premium',
+      intro:
+        'Payments run in Mercado Pago’s test mode. Pay with the test card below: it isn’t a real card, so no real money is charged.',
+      steps: [
+        'Select “Get Premium”. Mercado Pago opens in a new tab, so this guide stays here.',
+        'Choose to pay with a credit or debit card. You don’t need a Mercado Pago account or to sign in.',
+        'Enter the test card details. Each one has a button to copy it.',
+        'Confirm the payment. You come back to Waven with Premium.',
+      ],
+      cardTitle: 'Test card (Mastercard)',
+      fields: {
+        number: 'Card number',
+        cvv: 'Security code',
+        expiry: 'Expiry date',
+        name: 'Cardholder name',
+        document: 'ID (DNI)',
+      },
+      copy: {
+        number: 'Copy the card number',
+        cvv: 'Copy the security code',
+        expiry: 'Copy the expiry date',
+        name: 'Copy the cardholder name',
+        document: 'Copy the ID number',
+      },
+      copied: {
+        number: 'Card number copied',
+        cvv: 'Security code copied',
+        expiry: 'Expiry date copied',
+        name: 'Cardholder name copied',
+        document: 'ID number copied',
+      },
+      copyFailed: 'Couldn’t copy. Select the text and copy it yourself.',
+    },
     perMonth: 'month',
     perThirtyDays: '30 days',
     notePending: 'A checkout is waiting for Mercado Pago’s confirmation.',
@@ -346,6 +380,7 @@ export const en = {
     opening: 'Opening Mercado Pago…',
     subscribeAgain: 'Subscribe again',
     getPremium: 'Get Premium',
+    newTab: '(opens in a new tab)',
     features: {
       unlimited: 'Unlimited playlists',
       upTo: (max: number) => `Up to ${max} playlists`,
