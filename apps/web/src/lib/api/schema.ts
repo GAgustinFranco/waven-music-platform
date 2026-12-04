@@ -791,6 +791,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/browse/explore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExploreController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/browse/explore/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExploreController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/saved-playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SavedPlaylistsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/saved-playlists/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SavedPlaylistsController_save"];
+        post?: never;
+        delete: operations["SavedPlaylistsController_unsave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -1410,6 +1474,56 @@ export interface components {
         FavoritesContainsDto: {
             /** @description The requested ids that are liked. */
             trackIds: string[];
+        };
+        /** @enum {string} */
+        ExploreCategory: "genre" | "mood" | "energy" | "era" | "discover";
+        /**
+         * @description Stable id; the web translates its name and description.
+         * @enum {string}
+         */
+        EditorialSlug: "electronic" | "rock-indie" | "pop" | "hiphop-rnb" | "jazz-soul" | "chill-ambient" | "acoustic-folk" | "classical-cinematic" | "world-latin" | "rainy-day" | "study-afternoon" | "feel-good" | "late-night" | "workout" | "slow-and-soft" | "full-speed" | "era-2000s" | "era-early-2010s" | "era-mid-2010s" | "era-2016-on" | "hidden-gems" | "instrumental-only" | "new-on-waven";
+        ExplorePlaylistDto: {
+            /** @description Stable id; the web translates its name and description. */
+            slug: components["schemas"]["EditorialSlug"];
+            category: components["schemas"]["ExploreCategory"];
+            trackCount: number;
+            /** @description Up to 4 distinct album covers, in playlist order, for a mosaic. */
+            covers: components["schemas"]["ImageSetDto"][];
+        };
+        ExploreCategoryDto: {
+            id: components["schemas"]["ExploreCategory"];
+            playlists: components["schemas"]["ExplorePlaylistDto"][];
+        };
+        ExploreDto: {
+            /** @description Categories in display order; empty ones and playlists under 5 tracks are left out. */
+            categories: components["schemas"]["ExploreCategoryDto"][];
+        };
+        ExplorePlaylistDetailDto: {
+            /** @description Stable id; the web translates its name and description. */
+            slug: components["schemas"]["EditorialSlug"];
+            category: components["schemas"]["ExploreCategory"];
+            trackCount: number;
+            /** @description Up to 4 distinct album covers, in playlist order, for a mosaic. */
+            covers: components["schemas"]["ImageSetDto"][];
+            durationMs: number;
+            /** @description Whether it is in your library. */
+            saved: boolean;
+            /** @description Up to 50 public tracks. */
+            tracks: components["schemas"]["TrackDto"][];
+        };
+        SavedPlaylistDto: {
+            /** @description Stable id; the web translates its name and description. */
+            slug: components["schemas"]["EditorialSlug"];
+            category: components["schemas"]["ExploreCategory"];
+            trackCount: number;
+            /** @description Up to 4 distinct album covers, in playlist order, for a mosaic. */
+            covers: components["schemas"]["ImageSetDto"][];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SavedPlaylistsDto: {
+            /** @description Most recently saved first. */
+            items: components["schemas"]["SavedPlaylistDto"][];
         };
         /** @enum {string} */
         SearchType: "all" | "track" | "album" | "artist";
@@ -3980,6 +4094,156 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Unliked, or was not liked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExploreController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Curated playlists, grouped by category. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploreDto"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExploreController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplorePlaylistDetailDto"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown Explore playlist (`EDITORIAL_PLAYLIST_NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SavedPlaylistsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Explore playlists in your library. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlaylistsDto"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SavedPlaylistsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved, or already saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown Explore playlist (`EDITORIAL_PLAYLIST_NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SavedPlaylistsController_unsave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed, or was not saved. */
             204: {
                 headers: {
                     [name: string]: unknown;

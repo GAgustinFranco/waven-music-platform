@@ -1,4 +1,5 @@
 import {
+  Compass,
   Gem,
   Heart,
   History,
@@ -14,6 +15,7 @@ import {
 export type PaletteActionId =
   | 'home'
   | 'search'
+  | 'explore'
   | 'library'
   | 'favorites'
   | 'history'
@@ -37,6 +39,13 @@ export interface PaletteAction {
 export const PALETTE_ACTIONS: readonly PaletteAction[] = [
   { id: 'home', label: 'Home', href: '/', icon: House, keywords: ['start', 'browse'] },
   { id: 'search', label: 'Search', href: '/search', icon: Search, keywords: ['find'] },
+  {
+    id: 'explore',
+    label: 'Explore',
+    href: '/explore',
+    icon: Compass,
+    keywords: ['browse', 'genres', 'moods', 'discover'],
+  },
   {
     id: 'library',
     label: 'Your Library',

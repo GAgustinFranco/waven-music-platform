@@ -24,7 +24,7 @@ function BottomNavLinks({ pathname }: { pathname: string | null }) {
   const t = useT();
   return (
     <nav aria-label={t.nav.main} className="bg-surface border-border border-t md:hidden">
-      <ul className="h-bottom-nav grid grid-cols-4">
+      <ul className="h-bottom-nav grid grid-cols-5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname !== null && isActive(pathname, href);
           return (

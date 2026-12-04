@@ -9,6 +9,7 @@ import { Section } from '@/components/catalog/section';
 import { EmptyState, ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { TrackList, TrackListSkeleton, TrackRow } from '@/components/catalog/track-row';
 import { useSessionReady } from '@/features/auth/use-session-ready';
+import { ExploreShelf } from '@/features/explore/explore-shelf';
 import { useLikedSet } from '@/features/library/use-liked';
 import { type HeroPick, HomeHero } from './hero/home-hero';
 import { homeQuery } from '@/lib/api/catalog';
@@ -78,6 +79,8 @@ export function HomeView() {
                 />
               )}
             </Section>
+
+            <ExploreShelf />
 
             <Section id="popular" title={t.home.popularTracks}>
               {data.popularTracks.length > 0 ? (

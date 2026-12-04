@@ -25,6 +25,7 @@ import { StorageModule } from './modules/storage/storage.module.js';
 import { StreamingModule } from './modules/streaming/streaming.module.js';
 import { TestAuthModule } from './modules/auth/test-auth/test-auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { ExploreModule } from './modules/explore/explore.module.js';
 import { FavoritesModule } from './modules/favorites/favorites.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { PlaylistsModule } from './modules/playlists/playlists.module.js';
@@ -76,6 +77,7 @@ type AppConfigService = ConfigService<EnvironmentVariables, true>;
     HistoryModule,
     PlaylistsModule,
     FavoritesModule,
+    ExploreModule,
     SearchModule,
     BillingModule,
     AdminModule,

@@ -12,7 +12,9 @@ import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { LikedSongsCover, PlaylistCover } from '@/components/library/playlist-cover';
 import { Button } from '@/components/ui/button';
 import { useSessionReady } from '@/features/auth/use-session-ready';
+import { savedPlaylistsQuery } from '@/lib/api/explore';
 import { myPlaylistsQuery } from '@/lib/api/library';
+import { editorialCopy } from '@/features/explore/editorial-copy';
 import { useLibrary } from './library-provider';
 import { useT } from '@/lib/i18n/i18n-provider';
 import { playlistDisplayName } from './playlist-name';
@@ -24,6 +26,8 @@ export function LibraryView() {
     ...myPlaylistsQuery(),
     enabled: ready,
   });
+  // Saved Explore playlists are extra: the grid does not wait for them or fail with them.
+  const saved = useQuery({ ...savedPlaylistsQuery(), enabled: ready }).data?.items;
   const { createPlaylist, creating } = useLibrary();
 
   return (
@@ -73,6 +77,23 @@ export function LibraryView() {
               }
             />
           </li>
+          {saved?.map((playlist) => (
+            <li key={playlist.slug}>
+              <MediaCard
+                href={`/explore/${playlist.slug}`}
+                title={editorialCopy(playlist.slug, t).name}
+                subtitle={`${t.explore.kind} · ${t.count.tracks(playlist.trackCount)}`}
+                image={null}
+                cover={
+                  <PlaylistCover
+                    covers={playlist.covers}
+                    sizes={MEDIA_CARD_SIZES}
+                    className="w-full shadow-md"
+                  />
+                }
+              />
+            </li>
+          ))}
           {data.items.map((playlist) => (
             <li key={playlist.id}>
               <MediaCard

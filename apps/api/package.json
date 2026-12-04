@@ -20,6 +20,8 @@
     "openapi:export": "tsc -p tsconfig.scripts.json && node dist-scripts/scripts/export-openapi.js",
     "seed": "tsc -p tsconfig.scripts.json && node dist-scripts/scripts/seed-jamendo.js",
     "seed:prod": "tsc -p tsconfig.scripts.json && node --env-file=.env.production dist-scripts/scripts/seed-jamendo.js",
+    "catalog:music-info": "tsc -p tsconfig.scripts.json && node dist-scripts/scripts/music-info-jamendo.js",
+    "catalog:music-info:prod": "tsc -p tsconfig.scripts.json && node --env-file=.env.production dist-scripts/scripts/music-info-jamendo.js",
     "catalog:import": "tsc -p tsconfig.scripts.json && node dist-scripts/scripts/import-local.js"
   },
   "dependencies": {
