@@ -31,5 +31,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except the API proxy, Next internals and metadata files (icons too, so the sign-in page shows them).
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|sitemap.xml|robots.txt).*)'],
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|sitemap.xml|robots.txt).*)',
+  ],
 };
