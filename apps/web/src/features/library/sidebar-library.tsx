@@ -9,13 +9,15 @@ import { LikedSongsCover, PlaylistCover } from '@/components/library/playlist-co
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
+import { savedPlaylistsQuery } from '@/lib/api/explore';
 import { myPlaylistsQuery } from '@/lib/api/library';
+import { editorialCopy } from '@/features/explore/editorial-copy';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useLibrary } from './library-provider';
 import { useT } from '@/lib/i18n/i18n-provider';
 import { playlistDisplayName } from './playlist-name';
 
-/** "Your library" in the sidebar: Liked Songs, then the user's playlists. */
+/** "Your library" in the sidebar: Liked Songs, saved Explore playlists, then the user's playlists. */
 export function SidebarLibrary({ pathname }: { pathname: string | null }) {
   // The sidebar hydrates after the session (and maybe these playlists) is already
   // in memory, so it first renders what the server sent: no playlists yet.
@@ -23,6 +25,8 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
   const hydrated = useHydrated();
   const ready = useSessionReady() && hydrated;
   const query = useQuery({ ...myPlaylistsQuery(), enabled: ready });
+  const savedQuery = useQuery({ ...savedPlaylistsQuery(), enabled: ready });
+  const saved = hydrated ? savedQuery.data?.items : undefined;
   const data = hydrated ? query.data : undefined;
   const isPending = query.isPending;
   const isError = hydrated && query.isError;
@@ -59,6 +63,21 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
           subtitle={t.library.playlist}
           cover={<LikedSongsCover className="size-10 shrink-0" />}
         />
+        {saved?.map((playlist) => {
+          const href = `/explore/${playlist.slug}`;
+          return (
+            <SidebarItem
+              key={playlist.slug}
+              href={href}
+              active={pathname === href}
+              title={editorialCopy(playlist.slug, t).name}
+              subtitle={`${t.explore.kind} · ${t.count.tracks(playlist.trackCount)}`}
+              cover={
+                <PlaylistCover covers={playlist.covers} sizes="40px" className="size-10 shrink-0" />
+              }
+            />
+          );
+        })}
         {isPending && ready
           ? Array.from({ length: 3 }, (_, index) => (
               <li key={index} aria-hidden="true" className="flex items-center gap-3 px-2 py-1.5">

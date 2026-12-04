@@ -5,6 +5,7 @@ export const es: Dictionary = {
   nav: {
     home: 'Inicio',
     search: 'Buscar',
+    explore: 'Explorar',
     searchPlaceholder: 'Buscar canciones, artistas o álbumes',
     library: 'Biblioteca',
     premium: 'Premium',
@@ -222,6 +223,125 @@ export const es: Dictionary = {
     limitDescription:
       'El plan Free incluye hasta 5 playlists. Pasate a Premium para tener playlists ilimitadas y cambiar de tema, o eliminá una playlist para hacer lugar.',
     seePremium: 'Ver Premium',
+  },
+  explore: {
+    title: 'Explorar',
+    subtitle: 'Playlists armadas para recorrer todo el catálogo, de géneros a estados de ánimo.',
+    loading: 'Cargando Explorar',
+    loadingPlaylist: 'Cargando playlist',
+    kind: 'Playlist de Waven',
+    categories: {
+      genre: 'Por género',
+      mood: 'Para cada momento',
+      energy: 'Por energía',
+      era: 'A través de los años',
+      discover: 'Descubrí',
+    },
+    empty: 'Todavía no hay nada para explorar',
+    emptyDescription: 'Las playlists armadas aparecen acá a medida que crece el catálogo.',
+    playlistEmpty: 'Esta playlist está vacía por ahora',
+    tracks: (name: string) => `Canciones de ${name}`,
+    save: (name: string) => `Agregar ${name} a tu biblioteca`,
+    unsave: (name: string) => `Quitar ${name} de tu biblioteca`,
+    saved: (name: string) => `Agregaste ${name} a tu biblioteca`,
+    removed: (name: string) => `Quitaste ${name} de tu biblioteca`,
+    saveError: 'No pudimos actualizar tu biblioteca. Probá de nuevo.',
+    homeTitle: 'Explorá playlists',
+    homeSr: 'Explorá playlists',
+    playlists: {
+      electronic: {
+        name: 'Electrónica',
+        description: 'Sintes, beats y bajos de todo el catálogo.',
+      },
+      'rock-indie': {
+        name: 'Rock e indie',
+        description: 'Guitarras al frente: rock, indie, punk y más.',
+      },
+      pop: {
+        name: 'Pop',
+        description: 'Ganchos y estribillos que se te pegan.',
+      },
+      'hiphop-rnb': {
+        name: 'Hip-hop y R&B',
+        description: 'Beats, rimas y grooves suaves.',
+      },
+      'jazz-soul': {
+        name: 'Jazz, soul y funk',
+        description: 'Swing, soul y mucho groove.',
+      },
+      'chill-ambient': {
+        name: 'Chill y ambient',
+        description: 'Downtempo y ambient para bajar un cambio.',
+      },
+      'acoustic-folk': {
+        name: 'Acústico y folk',
+        description: 'Cuerdas, voces e historias, desenchufadas.',
+      },
+      'classical-cinematic': {
+        name: 'Clásica y cinematográfica',
+        description: 'Orquestas, pianos y el drama de una banda sonora.',
+      },
+      'world-latin': {
+        name: 'Del mundo y latina',
+        description: 'Ritmos de todas partes: reggae, latina y del mundo.',
+      },
+      'rainy-day': {
+        name: 'Día de lluvia',
+        description: 'Canciones suaves y nostálgicas para días grises.',
+      },
+      'study-afternoon': {
+        name: 'Tarde de estudio',
+        description: 'Instrumentales tranquilos para concentrarte.',
+      },
+      'feel-good': {
+        name: 'Buena onda',
+        description: 'Canciones luminosas y arriba para levantarte el día.',
+      },
+      'late-night': {
+        name: 'Trasnoche',
+        description: 'Sonidos profundos y relajados para la noche.',
+      },
+      workout: {
+        name: 'Para entrenar',
+        description: 'Canciones con mucha energía para no parar.',
+      },
+      'slow-and-soft': {
+        name: 'Lento y suave',
+        description: 'Los tempos más tranquilos del catálogo.',
+      },
+      'full-speed': {
+        name: 'A todo ritmo',
+        description: 'Los tempos más rápidos que tenemos.',
+      },
+      'era-2000s': {
+        name: 'Los 2000',
+        description: 'Lanzamientos de fines de los 2000.',
+      },
+      'era-early-2010s': {
+        name: 'Principios de los 2010',
+        description: 'Lanzamientos de 2010 a 2013.',
+      },
+      'era-mid-2010s': {
+        name: 'Mediados de los 2010',
+        description: 'Lanzamientos de 2014 y 2015.',
+      },
+      'era-2016-on': {
+        name: 'De 2016 en adelante',
+        description: 'Los lanzamientos más recientes del catálogo.',
+      },
+      'hidden-gems': {
+        name: 'Joyas ocultas',
+        description: 'Buenas canciones que casi nadie escuchó todavía.',
+      },
+      'instrumental-only': {
+        name: 'Solo instrumental',
+        description: 'Sin voces, solo música.',
+      },
+      'new-on-waven': {
+        name: 'Nuevo en Waven',
+        description: 'Las últimas canciones que sumamos al catálogo.',
+      },
+    },
   },
   history: {
     title: 'Historial',
@@ -516,6 +636,7 @@ export const es: Dictionary = {
     actions: {
       home: 'Inicio',
       search: 'Buscar',
+      explore: 'Explorar',
       library: 'Tu biblioteca',
       favorites: 'Tus me gusta',
       history: 'Historial',
@@ -528,6 +649,7 @@ export const es: Dictionary = {
   titles: {
     home: 'Inicio',
     search: 'Buscar',
+    explore: 'Explorar',
     library: 'Biblioteca',
     favorites: 'Tus me gusta',
     history: 'Historial',

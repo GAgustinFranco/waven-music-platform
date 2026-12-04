@@ -183,6 +183,8 @@ MEDIA_CONCURRENCY=4
 
 Then run `pnpm -F api seed:prod`. It needs the schema, so deploy the API first. It prints a line every 10 tracks and takes about two hours for 300 at the default of two tracks at a time; `MEDIA_CONCURRENCY` sets how many your machine transcodes at once (Render keeps 1). You can stop it with `Ctrl+C` and run it again later: it skips the tracks that are already there. The values in this file win over the script's defaults, so change `SEED_TRACK_COUNT` here. 300 tracks in two qualities take about 3 GB of R2's free 10 GB. Only Creative Commons music from Jamendo goes to the deployment; `catalog:import` is for local files only.
 
+The seed also stores each track's genres, tags and tempo for Explore. For a catalog seeded before that, run `pnpm -F api catalog:music-info:prod` once the new API (and its migration) is deployed: it only asks Jamendo for metadata, so it is quick and can be run again safely.
+
 ### Redeploying
 
 - **Push to `main`:** Render rebuilds the API when `apps/api`, the lockfile or `render.yaml` change; Vercel rebuilds the web on every push. Migrations run when the new API starts.

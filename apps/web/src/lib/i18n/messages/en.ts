@@ -7,6 +7,7 @@ export const en = {
   nav: {
     home: 'Home',
     search: 'Search',
+    explore: 'Explore',
     searchPlaceholder: 'Search songs, artists or albums',
     library: 'Library',
     premium: 'Premium',
@@ -221,6 +222,125 @@ export const en = {
     limitDescription:
       'The Free plan includes up to 5 playlists. Upgrade to Premium for unlimited playlists and theme switching, or delete a playlist to make room.',
     seePremium: 'See Premium',
+  },
+  explore: {
+    title: 'Explore',
+    subtitle: 'Curated playlists to browse the whole catalog, from genres to moods.',
+    loading: 'Loading Explore',
+    loadingPlaylist: 'Loading playlist',
+    kind: 'Waven playlist',
+    categories: {
+      genre: 'By genre',
+      mood: 'For every mood',
+      energy: 'By energy',
+      era: 'Through the years',
+      discover: 'Discover',
+    },
+    empty: 'Nothing to explore yet',
+    emptyDescription: 'Curated playlists show up here as the catalog grows.',
+    playlistEmpty: 'This playlist is empty for now',
+    tracks: (name: string) => `Tracks of ${name}`,
+    save: (name: string) => `Add ${name} to your library`,
+    unsave: (name: string) => `Remove ${name} from your library`,
+    saved: (name: string) => `Added ${name} to your library`,
+    removed: (name: string) => `Removed ${name} from your library`,
+    saveError: 'Couldn’t update your library. Try again.',
+    homeTitle: 'Explore playlists',
+    homeSr: 'Explore playlists',
+    playlists: {
+      electronic: {
+        name: 'Electronic',
+        description: 'Synths, beats and bass from across the catalog.',
+      },
+      'rock-indie': {
+        name: 'Rock & Indie',
+        description: 'Guitars up front: rock, indie, punk and more.',
+      },
+      pop: {
+        name: 'Pop',
+        description: 'Hooks and choruses made to stick.',
+      },
+      'hiphop-rnb': {
+        name: 'Hip-Hop & R&B',
+        description: 'Beats, rhymes and smooth grooves.',
+      },
+      'jazz-soul': {
+        name: 'Jazz, Soul & Funk',
+        description: 'Swing, soul and plenty of groove.',
+      },
+      'chill-ambient': {
+        name: 'Chill & Ambient',
+        description: 'Downtempo and ambient to slow things down.',
+      },
+      'acoustic-folk': {
+        name: 'Acoustic & Folk',
+        description: 'Strings, voices and stories, unplugged.',
+      },
+      'classical-cinematic': {
+        name: 'Classical & Cinematic',
+        description: 'Orchestras, pianos and film-score drama.',
+      },
+      'world-latin': {
+        name: 'World & Latin',
+        description: 'Rhythms from everywhere: reggae, latin and world.',
+      },
+      'rainy-day': {
+        name: 'Rainy Day',
+        description: 'Soft, wistful tracks for grey skies.',
+      },
+      'study-afternoon': {
+        name: 'Study Afternoon',
+        description: 'Calm instrumentals that keep you focused.',
+      },
+      'feel-good': {
+        name: 'Feel Good',
+        description: 'Bright, upbeat songs to lift your day.',
+      },
+      'late-night': {
+        name: 'Late Night',
+        description: 'Deep, mellow sounds for after dark.',
+      },
+      workout: {
+        name: 'Workout',
+        description: 'High-energy tracks to keep you moving.',
+      },
+      'slow-and-soft': {
+        name: 'Slow & Soft',
+        description: 'The calmest tempos in the catalog.',
+      },
+      'full-speed': {
+        name: 'Full Speed',
+        description: 'The fastest tempos we have.',
+      },
+      'era-2000s': {
+        name: 'The 2000s',
+        description: 'Releases from the late 2000s.',
+      },
+      'era-early-2010s': {
+        name: 'Early 2010s',
+        description: 'Releases from 2010 to 2013.',
+      },
+      'era-mid-2010s': {
+        name: 'Mid 2010s',
+        description: 'Releases from 2014 and 2015.',
+      },
+      'era-2016-on': {
+        name: '2016 and Later',
+        description: 'The most recent releases in the catalog.',
+      },
+      'hidden-gems': {
+        name: 'Hidden Gems',
+        description: 'Great tracks almost nobody has played yet.',
+      },
+      'instrumental-only': {
+        name: 'Instrumental Only',
+        description: 'No vocals, just music.',
+      },
+      'new-on-waven': {
+        name: 'New on Waven',
+        description: 'The latest tracks added to the catalog.',
+      },
+    },
   },
   history: {
     title: 'Listening history',
@@ -514,6 +634,7 @@ export const en = {
     actions: {
       home: 'Home',
       search: 'Search',
+      explore: 'Explore',
       library: 'Your Library',
       favorites: 'Liked Songs',
       history: 'Listening history',
@@ -527,6 +648,7 @@ export const en = {
   titles: {
     home: 'Home',
     search: 'Search',
+    explore: 'Explore',
     library: 'Library',
     favorites: 'Liked Songs',
     history: 'Listening history',

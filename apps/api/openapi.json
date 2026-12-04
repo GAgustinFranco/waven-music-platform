@@ -2810,6 +2810,168 @@
         ]
       }
     },
+    "/browse/explore": {
+      "get": {
+        "operationId": "ExploreController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Curated playlists, grouped by category.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploreDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/browse/explore/{slug}": {
+      "get": {
+        "operationId": "ExploreController_detail",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorePlaylistDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "404": {
+            "description": "Unknown Explore playlist (`EDITORIAL_PLAYLIST_NOT_FOUND`)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/me/saved-playlists": {
+      "get": {
+        "operationId": "SavedPlaylistsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Explore playlists in your library.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaylistsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/me/saved-playlists/{slug}": {
+      "put": {
+        "operationId": "SavedPlaylistsController_save",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Saved, or already saved."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "404": {
+            "description": "Unknown Explore playlist (`EDITORIAL_PLAYLIST_NOT_FOUND`)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      },
+      "delete": {
+        "operationId": "SavedPlaylistsController_unsave",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed, or was not saved."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/search": {
       "get": {
         "operationId": "SearchController_search",
@@ -4991,6 +5153,227 @@
         },
         "required": [
           "trackIds"
+        ]
+      },
+      "ExploreCategory": {
+        "type": "string",
+        "enum": [
+          "genre",
+          "mood",
+          "energy",
+          "era",
+          "discover"
+        ]
+      },
+      "EditorialSlug": {
+        "type": "string",
+        "enum": [
+          "electronic",
+          "rock-indie",
+          "pop",
+          "hiphop-rnb",
+          "jazz-soul",
+          "chill-ambient",
+          "acoustic-folk",
+          "classical-cinematic",
+          "world-latin",
+          "rainy-day",
+          "study-afternoon",
+          "feel-good",
+          "late-night",
+          "workout",
+          "slow-and-soft",
+          "full-speed",
+          "era-2000s",
+          "era-early-2010s",
+          "era-mid-2010s",
+          "era-2016-on",
+          "hidden-gems",
+          "instrumental-only",
+          "new-on-waven"
+        ],
+        "description": "Stable id; the web translates its name and description."
+      },
+      "ExplorePlaylistDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "description": "Stable id; the web translates its name and description.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EditorialSlug"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExploreCategory"
+              }
+            ]
+          },
+          "trackCount": {
+            "type": "number"
+          },
+          "covers": {
+            "description": "Up to 4 distinct album covers, in playlist order, for a mosaic.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageSetDto"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "category",
+          "trackCount",
+          "covers"
+        ]
+      },
+      "ExploreCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExploreCategory"
+              }
+            ]
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplorePlaylistDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "playlists"
+        ]
+      },
+      "ExploreDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "description": "Categories in display order; empty ones and playlists under 5 tracks are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreCategoryDto"
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "ExplorePlaylistDetailDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "description": "Stable id; the web translates its name and description.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EditorialSlug"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExploreCategory"
+              }
+            ]
+          },
+          "trackCount": {
+            "type": "number"
+          },
+          "covers": {
+            "description": "Up to 4 distinct album covers, in playlist order, for a mosaic.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageSetDto"
+            }
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "saved": {
+            "type": "boolean",
+            "description": "Whether it is in your library."
+          },
+          "tracks": {
+            "description": "Up to 50 public tracks.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "category",
+          "trackCount",
+          "covers",
+          "durationMs",
+          "saved",
+          "tracks"
+        ]
+      },
+      "SavedPlaylistDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "description": "Stable id; the web translates its name and description.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EditorialSlug"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExploreCategory"
+              }
+            ]
+          },
+          "trackCount": {
+            "type": "number"
+          },
+          "covers": {
+            "description": "Up to 4 distinct album covers, in playlist order, for a mosaic.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageSetDto"
+            }
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "category",
+          "trackCount",
+          "covers",
+          "savedAt"
+        ]
+      },
+      "SavedPlaylistsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Most recently saved first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedPlaylistDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "SearchType": {

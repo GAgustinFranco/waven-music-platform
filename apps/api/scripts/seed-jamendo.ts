@@ -2,7 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CatalogSource } from '../src/modules/catalog/entities/catalog-source.js';
-import { TrackStatus } from '../src/modules/catalog/entities/track.entity.js';
+import { DataSource } from 'typeorm';
+import { Track, TrackStatus } from '../src/modules/catalog/entities/track.entity.js';
 import { creativeCommonsName } from '../src/modules/catalog/license.js';
 import {
   CatalogIngester,
@@ -12,6 +13,13 @@ import {
   runPool,
   scriptLogger as logger,
 } from './lib/catalog-script.js';
+import {
+  fetchMusicInfo,
+  getBytes,
+  jamendo,
+  jamendoClientId,
+  REQUEST_TIMEOUT_MS,
+} from './lib/jamendo.js';
 
 /**
  * Seeds the catalog from Jamendo (Creative Commons music, SPEC §7).
@@ -21,12 +29,11 @@ import {
  *
  * Every Creative Commons license is accepted, including NC ones; each track
  * keeps its license and a link to its Jamendo page for attribution. Running it
- * again skips tracks that are already ready.
+ * again skips tracks that are already ready. It also stores each track's
+ * genres, tags and tempo (`catalog:music-info` backfills older catalogs).
  */
 
-const API = 'https://api.jamendo.com/v3.0';
 const PAGE_SIZE = 200;
-const REQUEST_TIMEOUT_MS = 60_000;
 
 interface JamendoTrack {
   id: string;
@@ -48,61 +55,14 @@ interface JamendoArtist {
   image: string;
 }
 
-interface JamendoResponse<T> {
-  headers: { status: string; code: number; error_message: string };
-  results: T[];
-}
-
 loadEnvFiles();
-const clientId = process.env['JAMENDO_CLIENT_ID'];
-if (!clientId) {
-  console.error('JAMENDO_CLIENT_ID is missing. Get one at https://devportal.jamendo.com');
-  process.exit(1);
-}
+const clientId = jamendoClientId();
 const target = Number(process.env['SEED_TRACK_COUNT'] ?? 300);
 if (!Number.isInteger(target) || target < 1) {
   console.error('SEED_TRACK_COUNT must be a positive integer');
   process.exit(1);
 }
 const concurrency = Number(process.env['MEDIA_CONCURRENCY'] ?? 2) || 2;
-
-/**
- * GET that always reads the whole body, even on errors. Leaving a response body
- * unread can crash undici when the server closes the socket, so nothing here
- * streams. Transient failures are retried once.
- */
-async function getBytes(url: URL | string, timeoutMs: number): Promise<Buffer> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-      const data = Buffer.from(await response.arrayBuffer());
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      return data;
-    } catch (error: unknown) {
-      if (attempt >= 2) {
-        throw error;
-      }
-    }
-  }
-}
-
-async function jamendo<T>(path: string, params: Record<string, string>): Promise<T[]> {
-  const url = new URL(`${API}/${path}/`);
-  url.search = new URLSearchParams({
-    client_id: clientId ?? '',
-    format: 'json',
-    ...params,
-  }).toString();
-  const body = JSON.parse(
-    (await getBytes(url, REQUEST_TIMEOUT_MS)).toString('utf8'),
-  ) as JamendoResponse<T>;
-  if (body.headers.status !== 'success') {
-    throw new Error(`Jamendo ${path} failed: ${body.headers.error_message}`);
-  }
-  return body.results;
-}
 
 async function download(url: string, path: string): Promise<void> {
   await writeFile(path, await getBytes(url, 5 * REQUEST_TIMEOUT_MS));
@@ -124,7 +84,7 @@ function largeCover(url: string): string {
 /** Most popular tracks first, page by page, skipping anything without audio or a CC license. */
 async function* candidates(): AsyncGenerator<JamendoTrack> {
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const page = await jamendo<JamendoTrack>('tracks', {
+    const page = await jamendo<JamendoTrack>(clientId, 'tracks', {
       limit: String(PAGE_SIZE),
       offset: String(offset),
       order: 'popularity_total',
@@ -167,7 +127,7 @@ async function seedTrack(item: JamendoTrack): Promise<void> {
     const artist = await ingester.artist(item.artist_id, item.artist_name, () => {
       const cached =
         artistImages.get(item.artist_id) ??
-        jamendo<JamendoArtist>('artists', { id: item.artist_id }).then((results) =>
+        jamendo<JamendoArtist>(clientId, 'artists', { id: item.artist_id }).then((results) =>
           fetchBuffer(results[0]?.image ?? ''),
         );
       artistImages.set(item.artist_id, cached);
@@ -208,6 +168,8 @@ async function seedTrack(item: JamendoTrack): Promise<void> {
 
 try {
   await runPool(candidates(), concurrency, seedTrack, () => ready + inFlight >= target);
+  // Genres, tags and tempo for Explore, asked in batches once the tracks exist.
+  await fetchMusicInfo(clientId, app.get(DataSource).getRepository(Track));
   const total = await ingester.countReady();
   logger.log(`Done: ${total} Jamendo tracks ready (${failed} skipped).`);
   if (total < target) {

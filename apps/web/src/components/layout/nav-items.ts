@@ -1,8 +1,8 @@
-import { Gem, House, Library, Search, type LucideIcon } from 'lucide-react';
+import { Compass, Gem, House, Library, Search, type LucideIcon } from 'lucide-react';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 export interface NavItem {
-  href: '/' | '/search' | '/library' | '/premium';
+  href: '/' | '/search' | '/explore' | '/library' | '/premium';
   label: keyof Dictionary['nav'];
   icon: LucideIcon;
 }
@@ -11,6 +11,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'home', icon: House },
   { href: '/search', label: 'search', icon: Search },
+  { href: '/explore', label: 'explore', icon: Compass },
   { href: '/library', label: 'library', icon: Library },
   { href: '/premium', label: 'premium', icon: Gem },
 ];

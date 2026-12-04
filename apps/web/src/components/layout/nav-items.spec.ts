@@ -20,4 +20,10 @@ describe('isActive', () => {
     expect(isActive('/playlists/1', '/search')).toBe(false);
     expect(isActive('/history', '/library')).toBe(true);
   });
+
+  it('keeps Explore playlists under Explore', () => {
+    expect(isActive('/explore', '/explore')).toBe(true);
+    expect(isActive('/explore/rainy-day', '/explore')).toBe(true);
+    expect(isActive('/explore/rainy-day', '/library')).toBe(false);
+  });
 });

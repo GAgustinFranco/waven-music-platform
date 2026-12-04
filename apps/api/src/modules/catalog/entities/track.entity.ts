@@ -11,6 +11,7 @@ import {
 } from 'typeorm';
 import { Album } from './album.entity.js';
 import { Artist } from './artist.entity.js';
+import { type TrackSpeed } from '../music-info.js';
 import { CatalogSource } from './catalog-source.js';
 
 export enum TrackStatus {
@@ -90,6 +91,25 @@ export class Track {
 
   @Column({ name: 'attribution_url', type: 'text', nullable: true })
   attributionUrl: string | null;
+
+  /** Normalized source genres (`electronic`, `hiphop`…); empty for uploads. Feeds Explore. */
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  genres: string[];
+
+  /** Normalized free source tags (moods, scenes…). */
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  tags: string[];
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  speed: TrackSpeed | null;
+
+  /** `null` when unknown. */
+  @Column({ type: 'boolean', nullable: true })
+  instrumental: boolean | null;
+
+  /** When the music info was last fetched from the source; `null` until then. */
+  @Column({ name: 'music_info_at', type: 'timestamptz', nullable: true })
+  musicInfoAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

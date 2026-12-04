@@ -29,7 +29,7 @@ waven-music-platform/
 │  │  │  ├─ database/          data-source.ts, migrations/
 │  │  │  └─ modules/           auth, users, catalog, storage, media, streaming,
 │  │  │                        search, playlists, library, billing, admin, health
-│  │  ├─ scripts/              seed-jamendo.ts, import-local.ts, export-openapi.ts
+│  │  ├─ scripts/              seed-jamendo.ts, music-info-jamendo.ts, import-local.ts, export-openapi.ts
 │  │  ├─ test/                 e2e (supertest) + helpers
 │  │  └─ openapi.json          generated and committed (contract with the web)
 │  └─ web/                     Next.js App Router

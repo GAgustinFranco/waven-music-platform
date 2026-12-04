@@ -20,6 +20,8 @@ export const libraryKeys = {
   playlists: () => [...libraryKeys.all, 'playlists'] as const,
   myPlaylists: () => [...libraryKeys.playlists(), 'mine'] as const,
   playlist: (id: string) => [...libraryKeys.playlists(), 'detail', id] as const,
+  /** Explore playlists the user added to their library. */
+  savedPlaylists: () => [...libraryKeys.all, 'saved'] as const,
   favorites: () => [...libraryKeys.all, 'favorites'] as const,
   favoriteList: () => [...libraryKeys.favorites(), 'list'] as const,
   /** One key per list of rows; ids are sorted so the same set shares a cache entry. */
