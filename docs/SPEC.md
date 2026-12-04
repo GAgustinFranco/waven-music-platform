@@ -1,7 +1,7 @@
 # Waven — MVP Specification
 
 > Portfolio project: a music streaming web app. Scope sized for a single developer.
-> Last updated: 2026-12-02.
+> Last updated: 2026-12-03.
 
 ## 1. Scope
 
@@ -194,6 +194,7 @@ Authentication: `Bearer` with the access JWT unless stated otherwise. Lists are 
 - The R2 bucket is public through its `r2.dev` URL so covers load without the API. Audio sits in the same bucket under random UUID keys that are only handed out inside short-lived presigned URLs; a second, private bucket was not worth the setup for a demo. The bucket's CORS policy allows the web origin, because the player reads audio with `crossOrigin` for the visualizer.
 - The production catalog is seeded from the developer's machine (`seed:prod` with a gitignored `apps/api/.env.production`), so the 512 MB Render instance never transcodes 300 tracks. One ffmpeg job at a time on Render (`MEDIA_CONCURRENCY=1`) for admin uploads.
 - Neon's direct connection string is used instead of the pooled one: a single small API needs no PgBouncer, and migrations run on a plain session.
+- Deployment notes from the first deploy (2026-12-03): the Mercado Pago webhook is configured in the test seller's application in **production mode** (test sellers use production credentials); the local `apps/api/.env.production` wins over the seed's defaults, so `SEED_TRACK_COUNT` is changed there; Render downloads pnpm through corepack on every start (about 15 s of each cold start, which measured about 60 s end to end through the Vercel proxy). Caching pnpm or switching the start command to plain `node` would shorten it; left as is because the waking notice covers it. `pg` warns that `sslmode=require` is treated as `verify-full`; the behavior is the stricter one, so the warning is harmless.
 - Playwright runs against production builds on their own ports (web 3100, API 4100 in test mode) so it never reuses `pnpm dev`. Its global setup uploads a synthetic sine-wave WAV through the admin API, so the journey streams a really transcoded track without any music files in the repo.
 - The UI is English only and dark theme only.
 - The API is ESM (the NestJS 12 default): relative imports end in `.js`. Tests run on Vitest, the Nest 12 template default, instead of Jest.
