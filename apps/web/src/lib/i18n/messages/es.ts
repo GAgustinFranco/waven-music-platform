@@ -376,6 +376,8 @@ export const es: Dictionary = {
     perMonth: 'mes',
     perThirtyDays: '30 días',
     notePending: 'Hay un pago esperando la confirmación de Mercado Pago.',
+    notePendingOnetime: 'Tu pago no terminó. Si cerraste Mercado Pago, abrí el pago de nuevo.',
+    reopenCheckout: 'Abrir el pago de nuevo',
     notePaused: 'Tu suscripción está pausada en Mercado Pago.',
     noteActive: 'Ya tenés Premium.',
     manage: 'Administrar la suscripción',

@@ -374,6 +374,9 @@ export const en = {
     perMonth: 'month',
     perThirtyDays: '30 days',
     notePending: 'A checkout is waiting for Mercado Pago’s confirmation.',
+    notePendingOnetime:
+      'Your payment isn’t finished. If you closed Mercado Pago, open the checkout again.',
+    reopenCheckout: 'Open the checkout again',
     notePaused: 'Your subscription is paused in Mercado Pago.',
     noteActive: 'You’re on Premium.',
     manage: 'Manage subscription',
