@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, ExternalLink, Gem, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,12 @@ export function PremiumView() {
   const t = useT();
   const ready = useSessionReady();
   const plans = useQuery({ ...plansQuery(), enabled: ready });
-  const status = useQuery({ ...billingStatusQuery(), enabled: ready });
+  // 'always': coming back from a checkout tab shows what happened there.
+  const status = useQuery({
+    ...billingStatusQuery(),
+    enabled: ready,
+    refetchOnWindowFocus: 'always',
+  });
 
   if (plans.isPending || status.isPending) {
     return <PremiumSkeleton />;
@@ -155,7 +160,22 @@ function PremiumAction({
   const t = useT();
   const checkout = useCheckout();
   // When the app itself leaves for Mercado Pago, the button stays busy until it does.
-  const busy = checkout.isPending || (checkout.isSuccess && checkout.variables === null);
+  const busy = checkout.isPending || (checkout.isSuccess && checkout.variables.tab === null);
+  // The one-time checkout opens in a new tab, so the test card guide stays in view.
+  const start = (restart: boolean) =>
+    checkout.mutate({ tab: recurring ? null : openCheckoutTab(t.billing.opening), restart });
+
+  // A one-time checkout whose tab was closed can be opened again (the old one expires).
+  if (subscriptionStatus === 'pending' && !recurring) {
+    return (
+      <div className="mt-auto flex flex-col gap-3">
+        <p className="text-muted-foreground text-sm">{t.billing.notePendingOnetime}</p>
+        <CheckoutButton busy={busy} recurring={false} onClick={() => start(true)}>
+          {t.billing.reopenCheckout}
+        </CheckoutButton>
+      </div>
+    );
+  }
 
   // A cancelled subscription can still give Premium until its period ends; the user may subscribe again.
   const open =
@@ -180,11 +200,29 @@ function PremiumAction({
   }
 
   return (
+    <CheckoutButton busy={busy} recurring={recurring} onClick={() => start(false)}>
+      {current ? t.billing.subscribeAgain : t.billing.getPremium}
+    </CheckoutButton>
+  );
+}
+
+function CheckoutButton({
+  busy,
+  recurring,
+  onClick,
+  children,
+}: {
+  busy: boolean;
+  recurring: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  return (
     <Button
       className="bg-brand text-primary-foreground hover:bg-brand-hover mt-auto"
       disabled={busy}
-      // The one-time checkout opens in a new tab, so the test card guide stays in view.
-      onClick={() => checkout.mutate(recurring ? null : openCheckoutTab(t.billing.opening))}
+      onClick={onClick}
     >
       {busy ? (
         <>
@@ -194,7 +232,7 @@ function PremiumAction({
       ) : (
         <>
           <Gem aria-hidden="true" />
-          {current ? t.billing.subscribeAgain : t.billing.getPremium}
+          {children}
           {recurring ? null : (
             <>
               <ExternalLink aria-hidden="true" />
