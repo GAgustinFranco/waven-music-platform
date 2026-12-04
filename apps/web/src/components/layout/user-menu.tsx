@@ -18,14 +18,22 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { logout } from '@/lib/api/client';
 import { initialsOf } from '@/lib/format';
-import { useT } from '@/lib/i18n/i18n-provider';
+import { planLabel } from '@/features/billing/subscription';
+import { billingStatusQuery } from '@/lib/api/billing';
+import { useLocale, useT } from '@/lib/i18n/i18n-provider';
 import { meQuery } from '@/lib/api/queries';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function UserMenu() {
   const t = useT();
   const status = useAuthStore((state) => state.status);
+  const locale = useLocale();
   const { data: me } = useQuery({ ...meQuery(), enabled: status === 'authenticated' });
+  // Only Premium needs it: a cancelled subscription shows when Premium ends.
+  const { data: billing } = useQuery({
+    ...billingStatusQuery(),
+    enabled: status === 'authenticated' && me?.plan === 'premium',
+  });
   const queryClient = useQueryClient();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -71,7 +79,7 @@ export function UserMenu() {
             <span className="text-foreground truncate font-medium">{me.displayName}</span>
             <span className="text-muted-foreground truncate text-xs font-normal">{me.email}</span>
             <span className="text-muted-foreground text-xs font-normal">
-              {premium ? t.userMenu.premiumPlan : t.userMenu.freePlan}
+              {planLabel(me.plan, billing?.subscription, t, locale)}
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

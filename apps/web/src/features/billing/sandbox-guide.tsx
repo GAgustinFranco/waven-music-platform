@@ -43,7 +43,7 @@ export function SandboxGuide() {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="bg-surface border-border flex max-w-4xl flex-col gap-5 rounded-lg border p-6"
+      className="bg-surface border-border flex max-w-(--premium-cards) flex-col gap-5 rounded-lg border p-6"
     >
       <div className="flex flex-col gap-1">
         <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-semibold">

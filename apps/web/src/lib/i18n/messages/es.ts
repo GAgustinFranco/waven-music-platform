@@ -16,6 +16,7 @@ export const es: Dictionary = {
     loading: 'Cargando tu cuenta',
     premiumPlan: 'Plan Premium',
     freePlan: 'Plan Free',
+    premiumEnds: (date: string) => `Plan Premium · termina el ${date}`,
     profile: 'Perfil y plan',
     admin: 'Panel de administración',
     signOut: 'Cerrar sesión',

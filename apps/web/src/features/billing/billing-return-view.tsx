@@ -9,6 +9,7 @@ import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery } from '@/lib/api/billing';
 import { meKeys } from '@/lib/api/queries';
 import { claimActivation } from './activation';
+import { CHECKOUT_CHANNEL, requestHandoff, TAKEN_PARAM } from './checkout-handoff';
 import { PremiumActivation } from './premium-activation';
 import { checkoutOutcome } from './subscription';
 import { useT } from '@/lib/i18n/i18n-provider';
@@ -16,6 +17,8 @@ import { useT } from '@/lib/i18n/i18n-provider';
 const POLL_MS = 2000;
 /** After this long the page stops polling and says the confirmation may come later. */
 const GIVE_UP_MS = 60_000;
+/** How long a handed-off tab waits to be closed before showing the result anyway. */
+const CLOSE_GRACE_MS = 300;
 
 /**
  * Where Mercado Pago sends the buyer back (ARCHITECTURE §4, payment flow). The
@@ -28,6 +31,43 @@ export function BillingReturnView() {
   const queryClient = useQueryClient();
   const [gaveUp, setGaveUp] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  /** Whether this tab shows the result: no open Premium page took it over. */
+  const [kept, setKept] = useState(false);
+
+  // Back in the checkout tab: hand the result to the Premium page that opened it
+  // and close, so the app is not left open twice. A timer, not the effect body,
+  // so Strict Mode's double run announces the return only once.
+  useEffect(() => {
+    let cancelled = false;
+    let channel: BroadcastChannel | null = null;
+    const keep = () => {
+      if (!cancelled) {
+        setKept(true);
+      }
+    };
+    const timer = window.setTimeout(() => {
+      const taken = new URLSearchParams(window.location.search).has(TAKEN_PARAM);
+      if (taken || typeof BroadcastChannel === 'undefined') {
+        keep();
+        return;
+      }
+      channel = new BroadcastChannel(CHECKOUT_CHANNEL);
+      void requestHandoff(channel, crypto.randomUUID()).then((handedOff) => {
+        if (!handedOff) {
+          keep();
+          return;
+        }
+        window.close();
+        // Still here: the browser refused to close the tab, so it shows the result too.
+        window.setTimeout(keep, CLOSE_GRACE_MS);
+      });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      channel?.close();
+    };
+  }, []);
 
   const status = useQuery({
     ...billingStatusQuery(),
@@ -56,7 +96,7 @@ export function BillingReturnView() {
   // Claiming in the frame, not the effect, keeps Strict Mode's double run from
   // spending the claim on an effect that is torn down at once.
   useEffect(() => {
-    if (outcome !== 'premium' || !subscriptionId) {
+    if (outcome !== 'premium' || !subscriptionId || !kept) {
       return;
     }
     const frame = window.requestAnimationFrame(() => {
@@ -65,7 +105,7 @@ export function BillingReturnView() {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [outcome, subscriptionId]);
+  }, [outcome, subscriptionId, kept]);
 
   const view =
     outcome === 'premium'
