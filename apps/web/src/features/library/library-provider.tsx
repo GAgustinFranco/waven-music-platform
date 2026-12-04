@@ -30,6 +30,7 @@ import { ApiError } from '@/lib/api/queries';
 import { listenToLibraryChanges } from './library-sync';
 import { useCreatePlaylist } from './mutations';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 const PLAYLIST_NAME_MAX = 100;
 const FIELD =
@@ -201,7 +202,7 @@ function CreatePlaylistForm({
       {
         onSuccess: (playlist) => {
           onDone();
-          toast.success(t.library.created(playlist.name));
+          toast.success(t.library.created(playlistDisplayName(playlist.name, t)));
           if (navigate) {
             router.push(`/playlists/${playlist.id}`);
           }

@@ -13,6 +13,7 @@ import { myPlaylistsQuery } from '@/lib/api/library';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useLibrary } from './library-provider';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 /** "Your library" in the sidebar: Liked Songs, then the user's playlists. */
 export function SidebarLibrary({ pathname }: { pathname: string | null }) {
@@ -76,7 +77,7 @@ export function SidebarLibrary({ pathname }: { pathname: string | null }) {
             key={playlist.id}
             href={`/playlists/${playlist.id}`}
             active={pathname === `/playlists/${playlist.id}`}
-            title={playlist.name}
+            title={playlistDisplayName(playlist.name, t)}
             subtitle={`${t.library.playlist} · ${t.count.tracks(playlist.trackCount)}`}
             cover={
               <PlaylistCover covers={playlist.covers} sizes="40px" className="size-10 shrink-0" />

@@ -51,6 +51,7 @@ import { useMoveEntry, useRemoveEntry } from './mutations';
 import { DeletePlaylistDialog, EditPlaylistDialog } from './playlist-dialogs';
 import { useLikedSet } from './use-liked';
 import { useT } from '@/lib/i18n/i18n-provider';
+import { playlistDisplayName } from './playlist-name';
 
 export function PlaylistView() {
   const { id } = useParams<{ id: string }>();
@@ -110,10 +111,10 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
 
   return (
     <>
-      <title>{`${playlist.name} · Waven`}</title>
+      <title>{`${playlistDisplayName(playlist.name, t)} · Waven`}</title>
       <DominantHeader
         kind={t.library.playlist}
-        title={playlist.name}
+        title={playlistDisplayName(playlist.name, t)}
         transitionName={coverTransitionName('playlist', playlist.id)}
         image={null}
         dominantColor={null}
@@ -127,7 +128,12 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
         }
         play={
           tracks.length > 0 ? (
-            <PlayCollectionButton tracks={tracks} source={source} label={playlist.name} size="sm" />
+            <PlayCollectionButton
+              tracks={tracks}
+              source={source}
+              label={playlistDisplayName(playlist.name, t)}
+              size="sm"
+            />
           ) : null
         }
       >
@@ -148,7 +154,11 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
       <div className="px-gutter lg:px-gutter-lg flex flex-col gap-4 pt-6">
         <div className="flex items-center gap-2">
           {tracks.length > 0 ? (
-            <PlayCollectionButton tracks={tracks} source={source} label={playlist.name} />
+            <PlayCollectionButton
+              tracks={tracks}
+              source={source}
+              label={playlistDisplayName(playlist.name, t)}
+            />
           ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -156,7 +166,7 @@ function Playlist({ playlist }: { playlist: PlaylistDetail }) {
                 type="button"
                 variant="ghost"
                 size="icon-lg"
-                aria-label={t.common.moreOptionsFor(playlist.name)}
+                aria-label={t.common.moreOptionsFor(playlistDisplayName(playlist.name, t))}
                 className="text-muted-foreground hover:text-foreground"
               >
                 <MoreHorizontal aria-hidden="true" className="size-6" />
@@ -265,7 +275,7 @@ function PlaylistEntries({
         items={entries.map((entry) => entry.id)}
         strategy={verticalListSortingStrategy}
       >
-        <TrackList label={t.catalog.albumTracks(playlist.name)}>
+        <TrackList label={t.catalog.albumTracks(playlistDisplayName(playlist.name, t))}>
           {entries.map((entry, index) => (
             <SortableEntry
               key={entry.id}
@@ -278,7 +288,9 @@ function PlaylistEntries({
                   { entryId: entry.id },
                   {
                     onSuccess: () =>
-                      toast.success(t.library.removed(entry.track.title, playlist.name)),
+                      toast.success(
+                        t.library.removed(entry.track.title, playlistDisplayName(playlist.name, t)),
+                      ),
                     onError: () => toast.error(t.library.removeError),
                   },
                 )
