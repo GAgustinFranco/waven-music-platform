@@ -55,12 +55,17 @@ export class MercadoPagoClient {
     return this.send('GET', path, undefined, undefined, true);
   }
 
+  /**
+   * POST with an idempotency key. `accept` lists error statuses whose body is
+   * still the resource (Orders answers 402 for an order whose payment failed).
+   */
   async create(
     path: string,
     body: Record<string, unknown>,
     idempotencyKey: string,
+    accept: readonly number[] = [],
   ): Promise<Record<string, unknown>> {
-    const result = await this.send('POST', path, body, idempotencyKey, false);
+    const result = await this.send('POST', path, body, idempotencyKey, false, accept);
     if (!result) {
       throw new PaymentProviderError(`Mercado Pago POST ${path} returned no body`);
     }
@@ -77,6 +82,7 @@ export class MercadoPagoClient {
     body: Record<string, unknown> | undefined,
     idempotencyKey: string | undefined,
     allowNotFound: boolean,
+    accept: readonly number[] = [],
   ): Promise<Record<string, unknown> | null> {
     if (!this.token) {
       throw new PaymentProviderError('MP_ACCESS_TOKEN is not set');
@@ -109,7 +115,7 @@ export class MercadoPagoClient {
     if (allowNotFound && response.status === 404) {
       return null;
     }
-    if (!response.ok) {
+    if (!response.ok && !accept.includes(response.status)) {
       const detail = await response.text().catch(() => '');
       throw new PaymentProviderError(
         `Mercado Pago ${method} ${path} answered ${response.status}: ${detail.slice(0, 300)}`,

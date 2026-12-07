@@ -48,6 +48,18 @@ export async function startCheckout(): Promise<string> {
   return data.redirectUrl;
 }
 
+export type CardPayment = components['schemas']['CardPaymentDto'];
+export type CardPaymentResult = components['schemas']['CardPaymentResultDto'];
+
+/** `POST /billing/payments`: charges a card tokenized by the Card Payment Brick. */
+export async function payWithCard(body: CardPayment): Promise<CardPaymentResult> {
+  const { data, error, response } = await api.POST('/billing/payments', { body });
+  if (!data) {
+    throw toApiError(error, response);
+  }
+  return data;
+}
+
 export async function cancelSubscription(): Promise<BillingStatus> {
   const { data, error, response } = await api.POST('/billing/subscription/cancel');
   if (!data) {

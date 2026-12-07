@@ -18,8 +18,19 @@ import { PLAN_LIMITS, Plan } from '../users/plan.js';
 import { User } from '../users/user.entity.js';
 import { applyProviderUpdate } from './apply-provider-update.js';
 import { PREMIUM_PERIOD_DAYS, PREMIUM_PRICE, PREMIUM_TITLE } from './billing.constants.js';
-import { type BillingStatusDto, type PlansDto, SubscriptionDto } from './billing.dto.js';
-import { MERCADO_PAGO, type ProviderUpdate } from './payment-provider.js';
+import {
+  type BillingStatusDto,
+  type CardPaymentDto,
+  type CardPaymentResultDto,
+  type PlansDto,
+  SubscriptionDto,
+} from './billing.dto.js';
+import {
+  type CardPaymentResult,
+  MERCADO_PAGO,
+  type PaymentProvider,
+  type ProviderUpdate,
+} from './payment-provider.js';
 import { PaymentProviders } from './payment-providers.service.js';
 import { PlanService } from './plan.service.js';
 import { PaymentMode, Subscription, SubscriptionStatus } from './subscription.entity.js';
@@ -45,6 +56,7 @@ export class BillingService {
   private readonly backUrl: string;
   private readonly testPayerEmail: string | undefined;
   private readonly webUrl: string;
+  private readonly publicKey: string | undefined;
 
   constructor(
     @InjectRepository(Subscription) private readonly subscriptions: Repository<Subscription>,
@@ -62,11 +74,14 @@ export class BillingService {
       config.get('MP_PUBLIC_URL', { infer: true }) ?? config.get('WEB_URL', { infer: true });
     this.backUrl = `${origin.replace(/\/+$/, '')}/api/billing/return`;
     this.testPayerEmail = config.get('MP_TEST_PAYER_EMAIL', { infer: true });
+    this.publicKey = config.get('MP_PUBLIC_KEY', { infer: true });
   }
 
   getPlans(): PlansDto {
+    const provider = this.providers.current();
     return {
-      mode: this.providers.current().mode,
+      mode: provider.mode,
+      publicKey: this.cardProvider() ? (this.publicKey ?? null) : null,
       items: [
         {
           id: Plan.Free,
@@ -99,6 +114,103 @@ export class BillingService {
 
   /** Creates a `pending` subscription and the provider's checkout (business rule 8). */
   async checkout(userId: string): Promise<{ redirectUrl: string }> {
+    const provider = this.availableProvider();
+    const user = await this.users.findOneByOrFail({ id: userId });
+    const subscription = await this.openSubscription(userId, provider);
+
+    try {
+      const session = await provider.createCheckout({
+        subscriptionId: subscription.id,
+        amount: PREMIUM_PRICE.amount,
+        currency: PREMIUM_PRICE.currency,
+        title: PREMIUM_TITLE,
+        payerEmail: this.testPayerEmail ?? user.email,
+        backUrl: this.backUrl,
+      });
+      await this.subscriptions.update(subscription.id, { externalId: session.externalId });
+      return { redirectUrl: session.redirectUrl };
+    } catch (error) {
+      // Nothing was paid yet: drop the row so the user can try again.
+      await this.subscriptions.delete(subscription.id);
+      this.logger.error(
+        { err: error, subscriptionId: subscription.id },
+        'Checkout could not be created',
+      );
+      throw providerFailed();
+    }
+  }
+
+  /**
+   * Charges a card tokenized by the Card Payment Brick, so the buyer never
+   * leaves Waven (no Mercado Pago URL for a phone to hand over to its app).
+   * The state comes from Mercado Pago's answer to the charge; a rejected card
+   * charged nothing, so its subscription is dropped and the user can retry.
+   */
+  async payWithCard(userId: string, card: CardPaymentDto): Promise<CardPaymentResultDto> {
+    const provider = this.cardProvider();
+    if (!provider?.chargeCard || !this.publicKey) {
+      throw new ConflictException({
+        code: 'CARD_PAYMENT_UNAVAILABLE',
+        message: 'This payment mode uses the Mercado Pago checkout',
+      });
+    }
+    this.availableProvider();
+    const user = await this.users.findOneByOrFail({ id: userId });
+    const subscription = await this.openSubscription(userId, provider);
+
+    let result: CardPaymentResult;
+    try {
+      result = await provider.chargeCard({
+        subscriptionId: subscription.id,
+        amount: PREMIUM_PRICE.amount,
+        title: PREMIUM_TITLE,
+        payerEmail: this.testPayerEmail ?? user.email,
+        token: card.token,
+        paymentMethodId: card.paymentMethodId,
+        paymentTypeId: card.paymentTypeId,
+        identification: card.identification
+          ? { type: card.identification.type, number: card.identification.number }
+          : null,
+      });
+    } catch (error) {
+      await this.subscriptions.delete(subscription.id);
+      this.logger.error({ err: error, subscriptionId: subscription.id }, 'Card payment failed');
+      throw providerFailed();
+    }
+
+    if (result.status === 'rejected') {
+      await this.subscriptions.delete(subscription.id);
+      this.logger.log(
+        { subscriptionId: subscription.id, detail: result.detail },
+        'Card payment rejected',
+      );
+      return {
+        result: 'rejected',
+        statusDetail: result.detail,
+        status: await this.getStatus(userId),
+      };
+    }
+
+    await this.subscriptions.update(subscription.id, { externalId: result.externalId });
+    if (result.status === 'approved') {
+      const { update } = result;
+      const activated = await this.dataSource.transaction((manager) =>
+        this.applyUpdate(manager, update, provider.mode),
+      );
+      if (activated) {
+        this.sendPremiumWelcome(activated);
+      }
+    }
+    return { result: result.status, statusDetail: null, status: await this.getStatus(userId) };
+  }
+
+  /** The current provider when it can charge a card in Waven; `null` otherwise. */
+  private cardProvider(): PaymentProvider | null {
+    const provider = this.providers.current();
+    return provider.chargeCard ? provider : null;
+  }
+
+  private availableProvider(): PaymentProvider {
     const provider = this.providers.current();
     if (!provider.isAvailable()) {
       throw new ServiceUnavailableException({
@@ -106,9 +218,12 @@ export class BillingService {
         message: 'Payments are not configured',
       });
     }
-    const user = await this.users.findOneByOrFail({ id: userId });
+    return provider;
+  }
 
-    const subscription = await this.dataSource.transaction(async (manager) => {
+  /** Creates the `pending` subscription of a new checkout (business rule 8). */
+  private openSubscription(userId: string, provider: PaymentProvider): Promise<Subscription> {
+    return this.dataSource.transaction(async (manager) => {
       // Serializes checkouts per user; the partial unique index backs this up.
       await manager.query('SELECT 1 FROM "users" WHERE "id" = $1 FOR UPDATE', [userId]);
       await this.closeEndedPasses(manager, userId);
@@ -145,27 +260,6 @@ export class BillingService {
         }),
       );
     });
-
-    try {
-      const session = await provider.createCheckout({
-        subscriptionId: subscription.id,
-        amount: PREMIUM_PRICE.amount,
-        currency: PREMIUM_PRICE.currency,
-        title: PREMIUM_TITLE,
-        payerEmail: this.testPayerEmail ?? user.email,
-        backUrl: this.backUrl,
-      });
-      await this.subscriptions.update(subscription.id, { externalId: session.externalId });
-      return { redirectUrl: session.redirectUrl };
-    } catch (error) {
-      // Nothing was paid yet: drop the row so the user can try again.
-      await this.subscriptions.delete(subscription.id);
-      this.logger.error(
-        { err: error, subscriptionId: subscription.id },
-        'Checkout could not be created',
-      );
-      throw providerFailed();
-    }
   }
 
   /**

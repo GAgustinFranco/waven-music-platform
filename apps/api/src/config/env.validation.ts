@@ -221,6 +221,16 @@ export class EnvironmentVariables {
   @IsEmail()
   MP_TEST_PAYER_EMAIL?: string;
 
+  /**
+   * Public key of the same application. With it, `onetime` mode takes the card
+   * inside Waven (Card Payment Brick) instead of redirecting to Checkout Pro.
+   */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  MP_PUBLIC_KEY?: string;
+
   /** Mercado Pago API origin. */
   @IsUrl({ require_tld: false, require_protocol: true })
   MP_API_URL = 'https://api.mercadopago.com';

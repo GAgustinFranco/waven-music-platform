@@ -471,6 +471,12 @@ export const es: Dictionary = {
         'Ingresá los datos de la tarjeta de prueba. Cada uno tiene un botón para copiarlo.',
         'Confirmá el pago. Volvés a Waven con Premium.',
       ],
+      stepsCard: [
+        'Elegí “Obtener Premium”. El formulario de tarjeta de Mercado Pago se abre en esta página, así no salís de Waven.',
+        'No necesitás una cuenta de Mercado Pago ni iniciar sesión.',
+        'Copiá cada dato de la tarjeta de prueba con los botones junto al formulario y pegalo en su campo. Tu email y el documento ya vienen completos.',
+        'Elegí “Pagar”. Premium se activa apenas Mercado Pago aprueba el pago.',
+      ],
       cardTitle: 'Tarjeta de prueba (Mastercard)',
       fields: {
         number: 'Número de tarjeta',
@@ -545,6 +551,30 @@ export const es: Dictionary = {
       start: 'Empezar a escuchar',
       back: 'Volver a Premium',
       profile: 'Ir a tu perfil',
+    },
+    card: {
+      title: 'Pagá con tarjeta',
+      intro:
+        'El formulario es de Mercado Pago, integrado en Waven: los datos de tu tarjeta van directo a Mercado Pago.',
+      loading: 'Cargando el formulario de tarjeta…',
+      loadError:
+        'No se pudo cargar el formulario de tarjeta. Recargá la página e intentá de nuevo.',
+      documentPrefilled:
+        'Tu email y el documento (DNI) del comprador de prueba ya vienen completos.',
+      close: 'Cancelar',
+      declinedTitle: 'El pago fue rechazado',
+      nothingCharged: 'No se cobró nada. Revisá los datos o probá con otra tarjeta.',
+      pending: 'Mercado Pago está revisando el pago. Tu plan se actualiza apenas se apruebe.',
+      reasons: {
+        insufficientAmount: 'La tarjeta no tiene fondos suficientes.',
+        securityCode: 'El código de seguridad es incorrecto.',
+        expiry: 'La fecha de vencimiento es incorrecta.',
+        details: 'Algunos datos de la tarjeta son incorrectos.',
+        callForAuthorize: 'El emisor de la tarjeta tiene que autorizar este pago.',
+        duplicated:
+          'Se acaba de hacer un pago por este monto. Esperá un momento antes de intentar de nuevo.',
+        other: 'Mercado Pago rechazó la tarjeta.',
+      },
     },
     activation: {
       title: 'Ya tenés Premium',

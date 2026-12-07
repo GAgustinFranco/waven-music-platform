@@ -4,16 +4,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ExternalLink, Gem, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useId } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { ErrorState, LoadingStatus } from '@/components/catalog/states';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionReady } from '@/features/auth/use-session-ready';
 import { billingStatusQuery, type PlanOffer, plansQuery } from '@/lib/api/billing';
+import { CardPaymentForm } from './card-payment-form';
 import { CHECKOUT_CHANNEL, TAKEN_PARAM, takeOverReturns } from './checkout-handoff';
 import { openCheckoutTab } from './checkout-tab';
-import { useCheckout } from './mutations';
+import { useCheckout, useDropPendingCheckout } from './mutations';
 import { PremiumBackdrop } from './premium-backdrop';
 import { SandboxGuide } from './sandbox-guide';
 import { planFeatures, priceFormat } from './subscription';
@@ -31,11 +32,13 @@ export function PremiumView() {
     refetchOnWindowFocus: 'always',
   });
   const router = useRouter();
-  // One-time checkouts run in their own tab: when Mercado Pago sends the buyer back
-  // there, this page shows the result and that tab closes (see checkout-handoff.ts).
-  const onetime = plans.data?.mode === 'onetime';
+  /** Whether the embedded card form is open. */
+  const [paying, setPaying] = useState(false);
+  // Hosted one-time checkouts run in their own tab: when Mercado Pago sends the buyer
+  // back there, this page shows the result and that tab closes (see checkout-handoff.ts).
+  const hosted = plans.data?.mode === 'onetime' && !plans.data.publicKey;
   useEffect(() => {
-    if (!onetime || typeof BroadcastChannel === 'undefined') {
+    if (!hosted || typeof BroadcastChannel === 'undefined') {
       return;
     }
     const channel = new BroadcastChannel(CHECKOUT_CHANNEL);
@@ -44,7 +47,7 @@ export function PremiumView() {
       stop();
       channel.close();
     };
-  }, [onetime, router]);
+  }, [hosted, router]);
 
   if (plans.isPending || status.isPending) {
     return <PremiumSkeleton />;
@@ -66,6 +69,10 @@ export function PremiumView() {
   }
 
   const recurring = plans.data.mode === 'preapproval';
+  // One-time payments take the card on this page when the API gives the public key:
+  // no redirect to Mercado Pago, so phones never hand the checkout to its app.
+  const publicKey = recurring ? null : plans.data.publicKey;
+  const premiumAmount = plans.data.items.find((plan) => plan.id === 'premium')?.amount ?? 0;
   const current = status.data;
 
   return (
@@ -90,15 +97,24 @@ export function PremiumView() {
             recurring={recurring}
             current={current.plan === plan.id}
             subscriptionStatus={current.subscription?.status ?? null}
+            onPay={publicKey ? () => setPaying(true) : null}
           />
         ))}
       </div>
+
+      {publicKey && paying ? (
+        <CardPaymentForm
+          publicKey={publicKey}
+          amount={premiumAmount}
+          onClose={() => setPaying(false)}
+        />
+      ) : null}
 
       {/* Checkout Pro takes a guest card payment; subscriptions need a test buyer account instead. */}
       {recurring ? (
         <p className="text-muted-foreground max-w-2xl text-sm">{t.billing.sandboxNote}</p>
       ) : (
-        <SandboxGuide />
+        <SandboxGuide embedded={publicKey !== null} paying={publicKey !== null && paying} />
       )}
     </div>
   );
@@ -109,9 +125,11 @@ interface PlanCardProps {
   recurring: boolean;
   current: boolean;
   subscriptionStatus: string | null;
+  /** Opens the embedded card form; `null` when the checkout is Mercado Pago's page. */
+  onPay: (() => void) | null;
 }
 
-function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProps) {
+function PlanCard({ plan, recurring, current, subscriptionStatus, onPay }: PlanCardProps) {
   const t = useT();
   const id = useId();
   const premium = plan.id === 'premium';
@@ -159,6 +177,7 @@ function PlanCard({ plan, recurring, current, subscriptionStatus }: PlanCardProp
           current={current}
           recurring={recurring}
           subscriptionStatus={subscriptionStatus}
+          onPay={onPay}
         />
       ) : null}
     </section>
@@ -169,25 +188,41 @@ function PremiumAction({
   current,
   recurring,
   subscriptionStatus,
+  onPay,
 }: {
   current: boolean;
   recurring: boolean;
   subscriptionStatus: string | null;
+  onPay: (() => void) | null;
 }) {
   const t = useT();
   const checkout = useCheckout();
+  const dropPending = useDropPendingCheckout();
   // When the app itself leaves for Mercado Pago, the button stays busy until it does.
-  const busy = checkout.isPending || (checkout.isSuccess && checkout.variables.tab === null);
-  // The one-time checkout opens in a new tab, so the test card guide stays in view.
-  const start = (restart: boolean) =>
-    checkout.mutate({ tab: recurring ? null : openCheckoutTab(t.billing.opening), restart });
+  const busy =
+    checkout.isPending ||
+    dropPending.isPending ||
+    (checkout.isSuccess && checkout.variables.tab === null);
+  // A hosted one-time checkout opens in a new tab, so the test card guide stays in view.
+  const newTab = !recurring && !onPay;
+  const start = (restart: boolean) => {
+    if (onPay) {
+      if (restart) {
+        dropPending.mutate(undefined, { onSuccess: (dropped) => dropped && onPay() });
+      } else {
+        onPay();
+      }
+      return;
+    }
+    checkout.mutate({ tab: newTab ? openCheckoutTab(t.billing.opening) : null, restart });
+  };
 
   // A one-time checkout whose tab was closed can be opened again (the old one expires).
   if (subscriptionStatus === 'pending' && !recurring) {
     return (
       <div className="mt-auto flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">{t.billing.notePendingOnetime}</p>
-        <CheckoutButton busy={busy} recurring={false} onClick={() => start(true)}>
+        <CheckoutButton busy={busy} newTab={newTab} onClick={() => start(true)}>
           {t.billing.reopenCheckout}
         </CheckoutButton>
       </div>
@@ -217,7 +252,7 @@ function PremiumAction({
   }
 
   return (
-    <CheckoutButton busy={busy} recurring={recurring} onClick={() => start(false)}>
+    <CheckoutButton busy={busy} newTab={newTab} onClick={() => start(false)}>
       {current ? t.billing.subscribeAgain : t.billing.getPremium}
     </CheckoutButton>
   );
@@ -225,12 +260,12 @@ function PremiumAction({
 
 function CheckoutButton({
   busy,
-  recurring,
+  newTab,
   onClick,
   children,
 }: {
   busy: boolean;
-  recurring: boolean;
+  newTab: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -250,12 +285,12 @@ function CheckoutButton({
         <>
           <Gem aria-hidden="true" />
           {children}
-          {recurring ? null : (
+          {newTab ? (
             <>
               <ExternalLink aria-hidden="true" />
               <span className="sr-only">{` ${t.billing.newTab}`}</span>
             </>
-          )}
+          ) : null}
         </>
       )}
     </Button>

@@ -1,5 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { SearchPageQueryDto } from '../../common/dto/pagination.dto.js';
 import { PlanLimitsDto } from '../users/dto/user.dto.js';
 import { Plan } from '../users/plan.js';
@@ -178,6 +188,71 @@ export class PlansDto {
 
   @ApiProperty({ type: [PlanOfferDto] })
   items: PlanOfferDto[];
+
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description:
+      'Mercado Pago public key for the embedded card form (`POST /billing/payments`); `null` when the mode uses the hosted checkout.',
+  })
+  publicKey: string | null;
+}
+
+export const CARD_PAYMENT_TYPES = ['credit_card', 'debit_card'] as const;
+
+export class CardIdentificationDto {
+  @ApiProperty({ example: 'DNI' })
+  @IsString()
+  @Matches(/^[A-Za-z]{2,10}$/)
+  type: string;
+
+  @ApiProperty({ example: '12345678' })
+  @IsString()
+  @Matches(/^[0-9A-Za-z.-]{1,32}$/)
+  number: string;
+}
+
+export class CardPaymentDto {
+  @ApiProperty({ description: 'Single-use card token from the Card Payment Brick.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  token: string;
+
+  @ApiProperty({ example: 'master' })
+  @IsString()
+  @Matches(/^[a-z0-9_]{1,50}$/)
+  paymentMethodId: string;
+
+  @ApiProperty({ enum: CARD_PAYMENT_TYPES, example: 'credit_card' })
+  @IsIn(CARD_PAYMENT_TYPES)
+  paymentTypeId: (typeof CARD_PAYMENT_TYPES)[number];
+
+  @ApiPropertyOptional({ type: CardIdentificationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CardIdentificationDto)
+  identification?: CardIdentificationDto;
+}
+
+export class CardPaymentResultDto {
+  @ApiProperty({
+    enum: ['approved', 'pending', 'rejected'],
+    description:
+      '`rejected` charged nothing and keeps no subscription, so the card can be retried.',
+  })
+  result: 'approved' | 'pending' | 'rejected';
+
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description:
+      "Mercado Pago's `status_detail` of a rejected payment (for example, `cc_rejected_insufficient_amount`).",
+  })
+  statusDetail: string | null;
+
+  @ApiProperty({ type: BillingStatusDto })
+  status: BillingStatusDto;
 }
 
 export class CheckoutDto {

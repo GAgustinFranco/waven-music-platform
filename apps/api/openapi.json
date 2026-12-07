@@ -453,6 +453,55 @@
         ]
       }
     },
+    "/billing/payments": {
+      "post": {
+        "operationId": "BillingController_payWithCard",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPaymentResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "409": {
+            "description": "`SUBSCRIPTION_EXISTS`: one is pending, authorized or paused. `CARD_PAYMENT_UNAVAILABLE`: the mode uses the hosted checkout."
+          },
+          "502": {
+            "description": "`PAYMENT_PROVIDER_ERROR`."
+          },
+          "503": {
+            "description": "`BILLING_UNAVAILABLE`: no credentials."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Charges a card tokenized by the Card Payment Brick (onetime mode with a public key).",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/billing/subscription": {
       "get": {
         "operationId": "BillingController_subscription",
@@ -3612,11 +3661,17 @@
             "items": {
               "$ref": "#/components/schemas/PlanOfferDto"
             }
+          },
+          "publicKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mercado Pago public key for the embedded card form (`POST /billing/payments`); `null` when the mode uses the hosted checkout."
           }
         },
         "required": [
           "mode",
-          "items"
+          "items",
+          "publicKey"
         ]
       },
       "CheckoutDto": {
@@ -3630,6 +3685,52 @@
         },
         "required": [
           "redirectUrl"
+        ]
+      },
+      "CardIdentificationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "DNI"
+          },
+          "number": {
+            "type": "string",
+            "example": "12345678"
+          }
+        },
+        "required": [
+          "type",
+          "number"
+        ]
+      },
+      "CardPaymentDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Single-use card token from the Card Payment Brick."
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "example": "master"
+          },
+          "paymentTypeId": {
+            "type": "string",
+            "enum": [
+              "credit_card",
+              "debit_card"
+            ],
+            "example": "credit_card"
+          },
+          "identification": {
+            "$ref": "#/components/schemas/CardIdentificationDto"
+          }
+        },
+        "required": [
+          "token",
+          "paymentMethodId",
+          "paymentTypeId"
         ]
       },
       "SubscriptionStatus": {
@@ -3722,6 +3823,33 @@
         "required": [
           "plan",
           "subscription"
+        ]
+      },
+      "CardPaymentResultDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "pending",
+              "rejected"
+            ],
+            "description": "`rejected` charged nothing and keeps no subscription, so the card can be retried."
+          },
+          "statusDetail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mercado Pago's `status_detail` of a rejected payment (for example, `cc_rejected_insufficient_amount`)."
+          },
+          "status": {
+            "$ref": "#/components/schemas/BillingStatusDto"
+          }
+        },
+        "required": [
+          "result",
+          "statusDetail",
+          "status"
         ]
       },
       "WebhookAckDto": {
