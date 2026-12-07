@@ -23,6 +23,29 @@ export interface CheckoutSession {
   redirectUrl: string;
 }
 
+/** A card tokenized in the browser by Mercado Pago's Card Payment Brick. */
+export interface CardPaymentInput {
+  /** Our Subscription id, sent as the external reference (and the idempotency key). */
+  subscriptionId: string;
+  amount: number;
+  title: string;
+  payerEmail: string;
+  /** Single-use card token; the card data never reaches our API. */
+  token: string;
+  /** The card brand, e.g. `master`. */
+  paymentMethodId: string;
+  paymentTypeId: 'credit_card' | 'debit_card';
+  identification: { type: string; number: string } | null;
+}
+
+/** What Mercado Pago's API answered to a card payment. */
+export type CardPaymentResult =
+  | { status: 'approved'; externalId: string; update: ProviderUpdate }
+  /** In review or waiting for the buyer: the webhook settles it later. */
+  | { status: 'pending'; externalId: string }
+  /** Nothing was charged; `detail` is Mercado Pago's `status_detail`. */
+  | { status: 'rejected'; externalId: string; detail: string | null };
+
 /** How an update moves the end of the paid period. */
 export type PeriodChange =
   | { kind: 'keep' }
@@ -51,6 +74,8 @@ export interface PaymentProvider {
   /** False while credentials are missing. */
   isAvailable(): boolean;
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;
+  /** Charges a tokenized card without leaving Waven; only modes that take one payment. */
+  chargeCard?(input: CardPaymentInput): Promise<CardPaymentResult>;
   /** Fetches the notified resource again; `null` when it is unknown or not ours. */
   fetchUpdate(type: string, resourceId: string): Promise<ProviderUpdate | null>;
   /** Reads the current state of a checkout without a notification (a late webhook). */

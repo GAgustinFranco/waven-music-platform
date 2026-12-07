@@ -15,7 +15,14 @@ import {
 import { type EnvironmentVariables } from '../../config/env.validation.js';
 import { type AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators/auth.decorators.js';
-import { BillingStatusDto, CheckoutDto, PlansDto, WebhookAckDto } from './billing.dto.js';
+import {
+  BillingStatusDto,
+  CardPaymentDto,
+  CardPaymentResultDto,
+  CheckoutDto,
+  PlansDto,
+  WebhookAckDto,
+} from './billing.dto.js';
 import { BillingService } from './billing.service.js';
 import { WebhooksService } from './webhooks.service.js';
 
@@ -50,6 +57,25 @@ export class BillingController {
   @ApiServiceUnavailableResponse({ description: '`BILLING_UNAVAILABLE`: no credentials.' })
   checkout(@CurrentUser() user: AuthUser): Promise<CheckoutDto> {
     return this.billing.checkout(user.id);
+  }
+
+  @Post('payments')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Charges a card tokenized by the Card Payment Brick (onetime mode with a public key).',
+  })
+  @ApiOkResponse({ type: CardPaymentResultDto })
+  @ApiConflictResponse({
+    description:
+      '`SUBSCRIPTION_EXISTS`: one is pending, authorized or paused. `CARD_PAYMENT_UNAVAILABLE`: the mode uses the hosted checkout.',
+  })
+  @ApiBadGatewayResponse({ description: '`PAYMENT_PROVIDER_ERROR`.' })
+  @ApiServiceUnavailableResponse({ description: '`BILLING_UNAVAILABLE`: no credentials.' })
+  payWithCard(
+    @CurrentUser() user: AuthUser,
+    @Body() card: CardPaymentDto,
+  ): Promise<CardPaymentResultDto> {
+    return this.billing.payWithCard(user.id, card);
   }
 
   @Get('subscription')

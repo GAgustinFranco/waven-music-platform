@@ -149,6 +149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Charges a card tokenized by the Card Payment Brick (onetime mode with a public key). */
+        post: operations["BillingController_payWithCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/subscription": {
         parameters: {
             query?: never;
@@ -1038,6 +1055,8 @@ export interface components {
             /** @description `preapproval` renews every month; `onetime` buys 30 days per payment. */
             mode: components["schemas"]["PaymentMode"];
             items: components["schemas"]["PlanOfferDto"][];
+            /** @description Mercado Pago public key for the embedded card form (`POST /billing/payments`); `null` when the mode uses the hosted checkout. */
+            publicKey: string | null;
         };
         CheckoutDto: {
             /**
@@ -1045,6 +1064,24 @@ export interface components {
              * @description Mercado Pago checkout to send the browser to.
              */
             redirectUrl: string;
+        };
+        CardIdentificationDto: {
+            /** @example DNI */
+            type: string;
+            /** @example 12345678 */
+            number: string;
+        };
+        CardPaymentDto: {
+            /** @description Single-use card token from the Card Payment Brick. */
+            token: string;
+            /** @example master */
+            paymentMethodId: string;
+            /**
+             * @example credit_card
+             * @enum {string}
+             */
+            paymentTypeId: "credit_card" | "debit_card";
+            identification?: components["schemas"]["CardIdentificationDto"];
         };
         /** @enum {string} */
         SubscriptionStatus: "pending" | "authorized" | "paused" | "cancelled";
@@ -1072,6 +1109,16 @@ export interface components {
             plan: components["schemas"]["Plan"];
             /** @description The newest subscription, whatever its status. */
             subscription: components["schemas"]["SubscriptionDto"] | null;
+        };
+        CardPaymentResultDto: {
+            /**
+             * @description `rejected` charged nothing and keeps no subscription, so the card can be retried.
+             * @enum {string}
+             */
+            result: "approved" | "pending" | "rejected";
+            /** @description Mercado Pago's `status_detail` of a rejected payment (for example, `cc_rejected_insufficient_amount`). */
+            statusDetail: string | null;
+            status: components["schemas"]["BillingStatusDto"];
         };
         WebhookAckDto: {
             /** @enum {string} */
@@ -1991,6 +2038,57 @@ export interface operations {
                 content?: never;
             };
             /** @description `SUBSCRIPTION_EXISTS`: one is pending, authorized or paused. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PAYMENT_PROVIDER_ERROR`. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `BILLING_UNAVAILABLE`: no credentials. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BillingController_payWithCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardPaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPaymentResultDto"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SUBSCRIPTION_EXISTS`: one is pending, authorized or paused. `CARD_PAYMENT_UNAVAILABLE`: the mode uses the hosted checkout. */
             409: {
                 headers: {
                     [name: string]: unknown;

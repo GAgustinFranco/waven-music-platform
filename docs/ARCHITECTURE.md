@@ -93,7 +93,7 @@ With email and password, the form on `/login` calls `POST /api/auth/register` or
 3. The URL of the next track is preloaded.
 
 **Payment**
-1. `POST /billing/checkout` creates the Subscription as `pending` and returns the Mercado Pago `init_point`, to which the browser is redirected.
+1. `POST /billing/checkout` creates the Subscription as `pending` and returns the Mercado Pago `init_point`, to which the browser is redirected. In `onetime` mode with `MP_PUBLIC_KEY`, `POST /billing/payments` instead charges a card tokenized in the page by the Card Payment Brick, so the browser never leaves Waven (SPEC, Assumptions).
 2. Mercado Pago notifies via webhook. The API validates the signature, deduplicates, fetches the resource again and transitions the state.
 3. The web returns to `/billing/return` and polls `GET /billing/subscription` until it sees a final state.
 

@@ -469,6 +469,12 @@ export const en = {
         'Enter the test card details. Each one has a button to copy it.',
         'Confirm the payment. You come back to Waven with Premium.',
       ],
+      stepsCard: [
+        'Select “Get Premium”. Mercado Pago’s card form opens on this page, so you never leave Waven.',
+        'You don’t need a Mercado Pago account or to sign in.',
+        'Copy each test card value with the buttons next to the form and paste it in its field. Your email and the ID are already filled in.',
+        'Select “Pay”. Premium turns on as soon as Mercado Pago approves the payment.',
+      ],
       cardTitle: 'Test card (Mastercard)',
       fields: {
         number: 'Card number',
@@ -544,6 +550,27 @@ export const en = {
       start: 'Start listening',
       back: 'Back to Premium',
       profile: 'Go to your profile',
+    },
+    card: {
+      title: 'Pay with a card',
+      intro:
+        'The form is Mercado Pago’s, embedded in Waven: your card details go straight to Mercado Pago.',
+      loading: 'Loading the card form…',
+      loadError: 'The card form couldn’t load. Reload the page and try again.',
+      documentPrefilled: 'Your email and the test buyer’s ID (DNI) are already filled in.',
+      close: 'Cancel',
+      declinedTitle: 'The payment was declined',
+      nothingCharged: 'Nothing was charged. Check the details or try another card.',
+      pending: 'Mercado Pago is reviewing the payment. Your plan updates as soon as it’s approved.',
+      reasons: {
+        insufficientAmount: 'The card has insufficient funds.',
+        securityCode: 'The security code is wrong.',
+        expiry: 'The expiry date is wrong.',
+        details: 'Some card details are wrong.',
+        callForAuthorize: 'The card issuer has to authorize this payment.',
+        duplicated: 'A payment for this amount was just made. Wait a moment before trying again.',
+        other: 'Mercado Pago declined the card.',
+      },
     },
     activation: {
       title: 'You’re on Premium',
