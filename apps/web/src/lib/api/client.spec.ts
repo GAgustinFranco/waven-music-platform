@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
-import { refreshAccessToken } from './client';
+import { REFRESH_TIMEOUT_MS, refreshAccessToken } from './client';
 import { SLOW_REQUEST_MS, WAKE_DEADLINE_MS } from './wake';
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -93,6 +93,32 @@ describe('refreshAccessToken', () => {
       expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
         '/api/auth/refresh',
         '/api/health',
+        '/api/health',
+        '/api/auth/refresh',
+      ]);
+    });
+
+    it('gives up on a refresh that never answers and tries again once the API is up', async () => {
+      fetchMock
+        // The proxy holds the first refresh open with no answer while the host boots.
+        .mockImplementationOnce(
+          (_input, init) =>
+            new Promise((_resolve, reject) =>
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('Aborted', 'AbortError')),
+              ),
+            ),
+        )
+        .mockResolvedValueOnce(jsonResponse(200, { status: 'ok' })) // health
+        .mockResolvedValueOnce(jsonResponse(200, { accessToken: 'token-3' })); // refresh
+
+      const result = refreshAccessToken();
+      await vi.advanceTimersByTimeAsync(REFRESH_TIMEOUT_MS);
+
+      await expect(result).resolves.toBe('token-3');
+      expect(useAuthStore.getState().status).toBe('authenticated');
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+        '/api/auth/refresh',
         '/api/health',
         '/api/auth/refresh',
       ]);
