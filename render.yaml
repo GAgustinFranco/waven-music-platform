@@ -71,9 +71,13 @@ services:
       # 512 MB of RAM on the free plan: one ffmpeg job at a time.
       - key: MEDIA_CONCURRENCY
         value: '1'
+      # One card payment buys 30 days; the card form is embedded in Waven (needs MP_PUBLIC_KEY).
       - key: PAYMENT_MODE
-        value: preapproval
+        value: onetime
+      # Production credentials (APP_USR) of the test seller's application.
       - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_PUBLIC_KEY
         sync: false
       - key: MP_WEBHOOK_SECRET
         sync: false
