@@ -59,16 +59,34 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
+/**
+ * A refresh sent while the API boots can hang with no answer at all, which would
+ * leave the page loading forever; past this it counts as `down`, so the session
+ * restore polls `/health` and tries again.
+ */
+export const REFRESH_TIMEOUT_MS = 20_000;
+
+/** `fetch` that aborts after `ms`; a timer, not `AbortSignal.timeout`, so tests can fake it. */
+async function fetchWithTimeout(input: string, init: RequestInit, ms: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** One refresh call: `down` when the API (or the proxy in front of it) did not answer. */
 async function requestRefresh(): Promise<AccessToken | 'rejected' | 'down'> {
   try {
     const response = await trackSlow(
       withCrossTabLock(() =>
-        fetch(`${API_BASE_URL}/auth/refresh`, {
-          method: 'POST',
-          headers: CSRF_HEADERS,
-          credentials: 'same-origin',
-        }),
+        fetchWithTimeout(
+          `${API_BASE_URL}/auth/refresh`,
+          { method: 'POST', headers: CSRF_HEADERS, credentials: 'same-origin' },
+          REFRESH_TIMEOUT_MS,
+        ),
       ),
     );
     if (response.status >= 500 || !isApiResponse(response)) {
